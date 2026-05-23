@@ -1,31 +1,43 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { 
-  Home, PlusCircle, List, Monitor, BarChart3, Users, Settings, 
-  Building2, LogOut, Menu, X, Headphones, ChevronRight
+import {
+  Home, PlusCircle, List, Monitor, BarChart3, Users,
+  Building2, LogOut, X, Headphones, ChevronRight, FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { cn } from '@/lib/utils';
+import { roleLabels } from '@/lib/rbac';
 
-const roleLabels = { user: 'Usuário', technician: 'Técnico', manager: 'Gestor' };
+const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText };
+
+const navByRole = {
+  user: [
+    { path: '/', label: 'Início', icon: 'Home' },
+    { path: '/novo-chamado', label: 'Abrir Chamado', icon: 'PlusCircle' },
+    { path: '/chamados', label: 'Meus Chamados', icon: 'List' },
+  ],
+  technician: [
+    { path: '/', label: 'Início', icon: 'Home' },
+    { path: '/painel-tecnico', label: 'Painel Técnico', icon: 'Monitor' },
+    { path: '/chamados', label: 'Chamados', icon: 'List' },
+    { path: '/relatorios', label: 'Relatórios', icon: 'FileText' },
+  ],
+  manager: [
+    { path: '/', label: 'Início', icon: 'Home' },
+    { path: '/dashboard', label: 'Dashboard', icon: 'BarChart3' },
+    { path: '/painel-tecnico', label: 'Painel Técnico', icon: 'Monitor' },
+    { path: '/chamados', label: 'Todos os Chamados', icon: 'List' },
+    { path: '/relatorios', label: 'Relatórios', icon: 'FileText' },
+    { path: '/usuarios', label: 'Usuários', icon: 'Users' },
+    { path: '/setores', label: 'Setores', icon: 'Building2' },
+  ],
+};
 
 export default function Sidebar({ user, onClose }) {
   const location = useLocation();
   const role = user?.role || 'user';
-
-  const navItems = [
-    { path: '/', label: 'Início', icon: Home, roles: ['user', 'technician', 'manager'] },
-    { path: '/novo-chamado', label: 'Abrir Chamado', icon: PlusCircle, roles: ['user', 'technician', 'manager'] },
-    { path: '/chamados', label: 'Meus Chamados', icon: List, roles: ['user', 'technician', 'manager'] },
-    { path: '/painel-tecnico', label: 'Painel Técnico', icon: Monitor, roles: ['technician', 'manager'] },
-    { path: '/dashboard', label: 'Dashboard', icon: BarChart3, roles: ['manager'] },
-    { path: '/relatorios', label: 'Relatórios', icon: BarChart3, roles: ['manager'] },
-    { path: '/usuarios', label: 'Usuários', icon: Users, roles: ['manager'] },
-    { path: '/setores', label: 'Setores', icon: Building2, roles: ['manager'] },
-  ];
-
-  const filteredItems = navItems.filter(item => item.roles.includes(role));
+  const items = navByRole[role] || navByRole.user;
 
   return (
     <div className="h-full flex flex-col bg-sidebar text-sidebar-foreground">
@@ -49,7 +61,8 @@ export default function Sidebar({ user, onClose }) {
 
       {/* Navigation */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {filteredItems.map(item => {
+        {items.map(item => {
+          const Icon = iconMap[item.icon] || Home;
           const isActive = location.pathname === item.path;
           return (
             <Link
@@ -63,7 +76,7 @@ export default function Sidebar({ user, onClose }) {
                   : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
               )}
             >
-              <item.icon className="w-4.5 h-4.5" />
+              <Icon className="w-4 h-4" />
               <span>{item.label}</span>
               {isActive && <ChevronRight className="w-4 h-4 ml-auto" />}
             </Link>
@@ -79,12 +92,12 @@ export default function Sidebar({ user, onClose }) {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium truncate text-sidebar-foreground">{user?.full_name || 'Usuário'}</p>
-            <p className="text-xs text-sidebar-foreground/50">{roleLabels[role]}</p>
+            <p className="text-xs text-sidebar-foreground/50">{roleLabels[role] || 'Usuário'}</p>
           </div>
         </div>
-        <Button 
-          variant="ghost" 
-          size="sm" 
+        <Button
+          variant="ghost"
+          size="sm"
           className="w-full justify-start text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
           onClick={() => base44.auth.logout()}
         >

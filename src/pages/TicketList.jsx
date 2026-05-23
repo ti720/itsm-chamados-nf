@@ -33,9 +33,12 @@ export default function TicketList() {
     return true;
   });
 
+  const isUser = user?.role === 'user';
+  const title = isUser ? 'Meus Chamados' : 'Chamados';
+
   return (
     <div className="p-4 lg:p-8 max-w-4xl mx-auto space-y-5">
-      <h1 className="text-xl font-bold">Chamados</h1>
+      <h1 className="text-xl font-bold">{title}</h1>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">

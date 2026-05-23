@@ -1,27 +1,38 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import Sidebar from './Sidebar';
+import RouteGuard from './RouteGuard';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const location = useLocation();
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(() => {});
   }, []);
 
+  // Close sidebar on route change (mobile)
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
+  const role = user?.role || 'user';
+  // Users with role 'user' get a bottom-nav mobile layout (no sidebar on mobile needed)
+  const isRegularUser = role === 'user';
+
   return (
     <div className="flex h-screen bg-background overflow-hidden">
-      {/* Desktop sidebar */}
+      {/* Desktop sidebar — always visible */}
       <aside className="hidden lg:block w-64 flex-shrink-0 border-r border-border">
         <Sidebar user={user} onClose={() => {}} />
       </aside>
 
-      {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
+      {/* Mobile sidebar overlay — only for tech/manager */}
+      {!isRegularUser && sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
           <aside className="relative w-72 h-full">
@@ -34,16 +45,51 @@ export default function AppLayout() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile header */}
         <header className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-border bg-card">
-          <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(true)}>
-            <Menu className="w-5 h-5" />
-          </Button>
+          {!isRegularUser && (
+            <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(true)}>
+              <Menu className="w-5 h-5" />
+            </Button>
+          )}
           <span className="font-semibold text-sm">Suporte TI NORTEFILM</span>
         </header>
 
         <main className="flex-1 overflow-y-auto">
-          <Outlet context={{ user }} />
+          <RouteGuard user={user}>
+            <Outlet context={{ user }} />
+          </RouteGuard>
         </main>
+
+        {/* Mobile bottom nav for regular users */}
+        {isRegularUser && (
+          <MobileUserNav />
+        )}
       </div>
     </div>
+  );
+}
+
+function MobileUserNav() {
+  const location = useLocation();
+  const links = [
+    { to: '/', label: 'Início', emoji: '🏠' },
+    { to: '/novo-chamado', label: 'Abrir', emoji: '➕' },
+    { to: '/chamados', label: 'Chamados', emoji: '📋' },
+  ];
+  return (
+    <nav className="lg:hidden border-t border-border bg-card flex items-center justify-around py-2 safe-area-bottom">
+      {links.map(link => {
+        const isActive = location.pathname === link.to;
+        return (
+          <a
+            key={link.to}
+            href={link.to}
+            className={`flex flex-col items-center gap-0.5 px-4 py-1 rounded-lg transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground'}`}
+          >
+            <span className="text-xl">{link.emoji}</span>
+            <span className="text-[10px] font-medium">{link.label}</span>
+          </a>
+        );
+      })}
+    </nav>
   );
 }
