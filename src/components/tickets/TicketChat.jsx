@@ -1,0 +1,122 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Send, Image, Loader2 } from 'lucide-react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+
+const roleColors = {
+  user: 'bg-blue-50 border-blue-200',
+  technician: 'bg-green-50 border-green-200',
+  manager: 'bg-purple-50 border-purple-200',
+  system: 'bg-gray-50 border-gray-200',
+};
+
+export default function TicketChat({ ticketId, user }) {
+  const [message, setMessage] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const messagesEndRef = useRef(null);
+  const queryClient = useQueryClient();
+
+  const { data: messages = [] } = useQuery({
+    queryKey: ['ticket-messages', ticketId],
+    queryFn: () => base44.entities.TicketMessage.filter({ ticket_id: ticketId }, 'created_date', 200),
+    refetchInterval: 3000,
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const sendMutation = useMutation({
+    mutationFn: (data) => base44.entities.TicketMessage.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ticket-messages', ticketId] });
+      setMessage('');
+    },
+  });
+
+  const handleSend = () => {
+    if (!message.trim()) return;
+    sendMutation.mutate({
+      ticket_id: ticketId,
+      sender_name: user?.full_name,
+      sender_email: user?.email,
+      sender_role: user?.role || 'user',
+      message: message.trim(),
+    });
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setUploading(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    await base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      sender_name: user?.full_name,
+      sender_email: user?.email,
+      sender_role: user?.role || 'user',
+      message: '📷 Imagem anexada',
+      attachment_url: file_url,
+    });
+    queryClient.invalidateQueries({ queryKey: ['ticket-messages', ticketId] });
+    setUploading(false);
+  };
+
+  return (
+    <div className="flex flex-col h-[400px] lg:h-[500px]">
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {messages.length === 0 && (
+          <p className="text-center text-muted-foreground text-sm py-8">Nenhuma mensagem ainda</p>
+        )}
+        {messages.map(msg => {
+          const isMe = msg.sender_email === user?.email;
+          return (
+            <div key={msg.id} className={cn("flex", isMe ? "justify-end" : "justify-start")}>
+              <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 border", isMe ? "bg-primary text-primary-foreground border-primary" : roleColors[msg.sender_role])}>
+                {!isMe && (
+                  <p className="text-xs font-semibold mb-1 opacity-70">{msg.sender_name}</p>
+                )}
+                <p className="text-sm">{msg.message}</p>
+                {msg.attachment_url && (
+                  <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer">
+                    <img src={msg.attachment_url} alt="Anexo" className="mt-2 rounded-lg max-w-[200px] border" />
+                  </a>
+                )}
+                <p className={cn("text-[10px] mt-1", isMe ? "text-primary-foreground/60" : "text-muted-foreground")}>
+                  {format(new Date(msg.created_date), "dd/MM HH:mm", { locale: ptBR })}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input */}
+      <div className="border-t p-3 flex gap-2">
+        <label className="flex-shrink-0">
+          <div className="w-10 h-10 rounded-lg border flex items-center justify-center cursor-pointer hover:bg-muted transition-colors">
+            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4 text-muted-foreground" />}
+          </div>
+          <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
+        </label>
+        <Input
+          placeholder="Digite sua mensagem..."
+          value={message}
+          onChange={e => setMessage(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && handleSend()}
+          className="flex-1"
+        />
+        <Button size="icon" onClick={handleSend} disabled={!message.trim() || sendMutation.isPending}>
+          <Send className="w-4 h-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,33 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "user",
+        "technician",
+        "manager"
+      ],
+      "default": "user",
+      "description": "Perfil do usu\u00e1rio no sistema"
+    },
+    "sector": {
+      "type": "string",
+      "description": "Setor do usu\u00e1rio"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone do usu\u00e1rio"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    }
+  },
+  "required": []
+}

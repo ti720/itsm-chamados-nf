@@ -1,0 +1,59 @@
+import React, { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import StatCard from '@/components/dashboard/StatCard';
+import TicketCard from '@/components/tickets/TicketCard';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { statusLabels } from '@/lib/ticketUtils';
+import { Inbox, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+
+export default function TechPanel() {
+  const { user } = useOutletContext();
+  const [tab, setTab] = useState('fila');
+
+  const { data: allTickets = [], isLoading } = useQuery({
+    queryKey: ['tech-tickets'],
+    queryFn: () => base44.entities.Ticket.list('-created_date', 200),
+  });
+
+  const queue = allTickets.filter(t => t.status === 'aberto');
+  const myTickets = allTickets.filter(t => t.technician_id === user?.id || t.technician_name === user?.full_name);
+  const myActive = myTickets.filter(t => t.status !== 'encerrado');
+  const myResolved = myTickets.filter(t => t.status === 'resolvido' || t.status === 'encerrado');
+
+  return (
+    <div className="p-4 lg:p-8 max-w-5xl mx-auto space-y-6">
+      <h1 className="text-xl font-bold">Painel do Técnico</h1>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard title="Fila de Espera" value={queue.length} icon={Inbox} color="bg-blue-500" />
+        <StatCard title="Meus Ativos" value={myActive.length} icon={Clock} color="bg-purple-500" />
+        <StatCard title="Resolvidos" value={myResolved.length} icon={CheckCircle2} color="bg-green-500" />
+        <StatCard title="Críticos na Fila" value={queue.filter(t => t.priority === 'critica').length} icon={AlertTriangle} color="bg-red-500" />
+      </div>
+
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="fila">Fila de Chamados ({queue.length})</TabsTrigger>
+          <TabsTrigger value="meus">Meus Chamados ({myActive.length})</TabsTrigger>
+        </TabsList>
+        <TabsContent value="fila" className="space-y-3 mt-4">
+          {queue.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8 text-sm">Nenhum chamado na fila</p>
+          ) : (
+            queue.map(t => <TicketCard key={t.id} ticket={t} />)
+          )}
+        </TabsContent>
+        <TabsContent value="meus" className="space-y-3 mt-4">
+          {myActive.length === 0 ? (
+            <p className="text-center text-muted-foreground py-8 text-sm">Nenhum chamado atribuído a você</p>
+          ) : (
+            myActive.map(t => <TicketCard key={t.id} ticket={t} />)
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

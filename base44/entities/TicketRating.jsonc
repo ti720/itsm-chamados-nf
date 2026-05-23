@@ -1,0 +1,26 @@
+{
+  "name": "TicketRating",
+  "type": "object",
+  "properties": {
+    "ticket_id": {
+      "type": "string",
+      "description": "ID do chamado"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email do usu\u00e1rio que avaliou"
+    },
+    "rating": {
+      "type": "number",
+      "description": "Nota de 1 a 5"
+    },
+    "comment": {
+      "type": "string",
+      "description": "Coment\u00e1rio final do usu\u00e1rio"
+    }
+  },
+  "required": [
+    "ticket_id",
+    "rating"
+  ]
+}

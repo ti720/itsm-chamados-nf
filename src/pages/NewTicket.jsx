@@ -1,0 +1,152 @@
+import React, { useState } from 'react';
+import { useNavigate, useOutletContext } from 'react-router-dom';
+import { base44 } from '@/api/base44Client';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { categoryLabels, priorityLabels, generateProtocol } from '@/lib/ticketUtils';
+import { PlusCircle, Paperclip, X, Image, Loader2 } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
+
+export default function NewTicket() {
+  const { user } = useOutletContext();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [attachments, setAttachments] = useState([]);
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    category: '',
+    priority: 'media',
+  });
+
+  const handleFileUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    for (const file of files) {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setAttachments(prev => [...prev, file_url]);
+    }
+  };
+
+  const removeAttachment = (index) => {
+    setAttachments(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.title || !form.description || !form.category) {
+      toast({ title: 'Preencha todos os campos obrigatórios', variant: 'destructive' });
+      return;
+    }
+    setLoading(true);
+    const ticket = await base44.entities.Ticket.create({
+      ...form,
+      protocol: generateProtocol(),
+      status: 'aberto',
+      user_name: user?.full_name || 'Usuário',
+      user_email: user?.email,
+      sector: user?.sector || '',
+      attachments,
+    });
+    toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
+    navigate(`/chamado/${ticket.id}`);
+  };
+
+  return (
+    <div className="p-4 lg:p-8 max-w-2xl mx-auto">
+      <h1 className="text-xl font-bold mb-6">Abrir Novo Chamado</h1>
+      <Card>
+        <CardContent className="p-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <Label htmlFor="title">Título *</Label>
+              <Input
+                id="title"
+                placeholder="Descreva brevemente o problema"
+                value={form.title}
+                onChange={e => setForm({ ...form, title: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="description">Descrição *</Label>
+              <Textarea
+                id="description"
+                placeholder="Detalhe o problema encontrado..."
+                rows={4}
+                value={form.description}
+                onChange={e => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label>Categoria *</Label>
+                <Select value={form.category} onValueChange={v => setForm({ ...form, category: v })}>
+                  <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(categoryLabels).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Prioridade</Label>
+                <Select value={form.priority} onValueChange={v => setForm({ ...form, priority: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(priorityLabels).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Attachments */}
+            <div>
+              <Label>Anexos / Fotos</Label>
+              <div className="mt-2">
+                <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/50 hover:bg-muted/50 transition-all">
+                  <Image className="w-5 h-5 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">Clique para anexar imagens ou arquivos</span>
+                  <input type="file" multiple accept="image/*" className="hidden" onChange={handleFileUpload} />
+                </label>
+              </div>
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {attachments.map((url, i) => (
+                    <div key={i} className="relative group">
+                      <img src={url} alt="" className="w-20 h-20 rounded-lg object-cover border" />
+                      <button
+                        type="button"
+                        onClick={() => removeAttachment(i)}
+                        className="absolute -top-2 -right-2 w-5 h-5 bg-destructive text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <PlusCircle className="w-4 h-4 mr-2" />
+              )}
+              Abrir Chamado
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
