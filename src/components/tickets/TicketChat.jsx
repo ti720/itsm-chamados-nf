@@ -15,7 +15,7 @@ const roleColors = {
   system: 'bg-gray-50 border-gray-200',
 };
 
-export default function TicketChat({ ticketId, user }) {
+export default function TicketChat({ ticketId, user, disabled = false }) {
   const [message, setMessage] = useState('');
   const [uploading, setUploading] = useState(false);
   const messagesEndRef = useRef(null);
@@ -99,24 +99,30 @@ export default function TicketChat({ ticketId, user }) {
       </div>
 
       {/* Input */}
-      <div className="border-t p-3 flex gap-2">
-        <label className="flex-shrink-0">
-          <div className="w-10 h-10 rounded-lg border flex items-center justify-center cursor-pointer hover:bg-muted transition-colors">
-            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4 text-muted-foreground" />}
-          </div>
-          <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
-        </label>
-        <Input
-          placeholder="Digite sua mensagem..."
-          value={message}
-          onChange={e => setMessage(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && handleSend()}
-          className="flex-1"
-        />
-        <Button size="icon" onClick={handleSend} disabled={!message.trim() || sendMutation.isPending}>
-          <Send className="w-4 h-4" />
-        </Button>
-      </div>
+      {disabled ? (
+        <div className="border-t p-4 bg-gray-50 text-center">
+          <p className="text-xs text-muted-foreground">💬 Chat encerrado — chamado finalizado</p>
+        </div>
+      ) : (
+        <div className="border-t p-3 flex gap-2">
+          <label className="flex-shrink-0">
+            <div className="w-10 h-10 rounded-lg border flex items-center justify-center cursor-pointer hover:bg-muted transition-colors">
+              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4 text-muted-foreground" />}
+            </div>
+            <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
+          </label>
+          <Input
+            placeholder="Digite sua mensagem..."
+            value={message}
+            onChange={e => setMessage(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleSend()}
+            className="flex-1"
+          />
+          <Button size="icon" onClick={handleSend} disabled={!message.trim() || sendMutation.isPending}>
+            <Send className="w-4 h-4" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

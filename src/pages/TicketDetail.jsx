@@ -8,8 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { StatusBadge, PriorityBadge } from '@/components/tickets/StatusBadge';
 import TicketChat from '@/components/tickets/TicketChat';
 import RatingDialog from '@/components/tickets/RatingDialog';
-import { categoryLabels, statusLabels } from '@/lib/ticketUtils';
-import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, Image } from 'lucide-react';
+import CloseTicketDialog from '@/components/tickets/CloseTicketDialog';
+import { categoryLabels, statusLabels, activeStatuses, closedStatuses } from '@/lib/ticketUtils';
+import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, RotateCcw, Clock } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/components/ui/use-toast';
@@ -22,6 +23,8 @@ export default function TicketDetail() {
   const queryClient = useQueryClient();
   const [ratingOpen, setRatingOpen] = useState(false);
   const [ratingLoading, setRatingLoading] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [closeLoading, setCloseLoading] = useState(false);
 
   const { id: ticketId } = useParams();
 
@@ -40,11 +43,18 @@ export default function TicketDetail() {
     enabled: !!ticketId,
   });
 
+  // Fetch audit log messages for history tab
+  const { data: auditMessages } = useQuery({
+    queryKey: ['ticket-audit', ticketId],
+    queryFn: () => base44.entities.TicketMessage.filter({ ticket_id: ticketId, sender_role: 'system' }),
+    enabled: !!ticketId,
+  });
+
   const updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Ticket.update(ticketId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
-      toast({ title: 'Chamado atualizado!' });
+      queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
     },
   });
 
@@ -61,20 +71,86 @@ export default function TicketDetail() {
       sender_role: 'system',
       message: `🔧 ${user?.full_name} assumiu o chamado.`,
     });
+    toast({ title: 'Chamado assumido!' });
   };
 
   const handleStatusChange = (newStatus) => {
     const data = { status: newStatus };
     if (newStatus === 'resolvido') data.resolved_at = new Date().toISOString();
-    if (newStatus === 'encerrado') data.closed_at = new Date().toISOString();
+    if (closedStatuses.includes(newStatus)) data.closed_at = new Date().toISOString();
     updateMutation.mutate(data);
     base44.entities.TicketMessage.create({
       ticket_id: ticketId,
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
-      message: `📋 Status alterado para: ${statusLabels[newStatus]}`,
+      message: `📋 Status alterado para: ${statusLabels[newStatus]} por ${user?.full_name}`,
     });
+  };
+
+  // User closes their own ticket
+  const handleCloseTicket = async ({ reason, rating: r, comment }) => {
+    setCloseLoading(true);
+    const now = new Date().toISOString();
+
+    // Update ticket status
+    await base44.entities.Ticket.update(ticketId, {
+      status: 'encerrado_usuario',
+      closed_at: now,
+      closed_by: user?.email,
+      close_reason: reason || null,
+    });
+
+    // Audit log
+    await base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      sender_name: 'Sistema',
+      sender_email: 'system',
+      sender_role: 'system',
+      message: `🔴 Chamado ENCERRADO PELO USUÁRIO — ${user?.full_name} (${user?.email}) em ${format(new Date(now), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}${reason ? ` — Motivo: ${reason}` : ''}`,
+    });
+
+    // Notify technician if assigned
+    if (ticket?.technician_name) {
+      await base44.entities.TicketMessage.create({
+        ticket_id: ticketId,
+        sender_name: 'Sistema',
+        sender_email: 'system',
+        sender_role: 'system',
+        message: `📢 Notificação para ${ticket.technician_name}: O chamado foi encerrado pelo usuário.`,
+      });
+    }
+
+    // Save rating if provided
+    if (r > 0) {
+      await base44.entities.TicketRating.create({
+        ticket_id: ticketId,
+        user_email: user?.email,
+        rating: r,
+        comment: comment || null,
+      });
+    }
+
+    queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
+    queryClient.invalidateQueries({ queryKey: ['ticket-rating', ticketId] });
+    queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
+
+    setCloseLoading(false);
+    setCloseOpen(false);
+    toast({ title: '✅ Chamado finalizado com sucesso!' });
+  };
+
+  // Tech/Manager reopens ticket
+  const handleReopen = () => {
+    updateMutation.mutate({ status: 'reaberto', closed_at: null, closed_by: null });
+    base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      sender_name: 'Sistema',
+      sender_email: 'system',
+      sender_role: 'system',
+      message: `🔄 Chamado REABERTO por ${user?.full_name} (${user?.role}) em ${format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`,
+    });
+    toast({ title: 'Chamado reaberto!' });
   };
 
   const handleRating = async ({ rating: r, comment }) => {
@@ -106,12 +182,22 @@ export default function TicketDetail() {
   }
 
   const isTech = user?.role === 'technician' || user?.role === 'manager';
+  const isManager = user?.role === 'manager';
   const isOwner = user?.email === ticket.user_email;
+  const isActive = activeStatuses.includes(ticket.status);
+  const isClosed = closedStatuses.includes(ticket.status) || ticket.status === 'encerrado' || ticket.status === 'resolvido';
   const canRate = isOwner && ticket.status === 'resolvido' && (!rating || rating.length === 0);
   const hasRating = rating && rating.length > 0;
+  const canClose = isOwner && isActive;
+  const canReopen = (isTech || isManager) && (isClosed || ticket.status === 'resolvido');
+
+  // Tech status options exclude user-only statuses
+  const techStatusOptions = Object.entries(statusLabels).filter(([k]) =>
+    ['aberto', 'em_atendimento', 'aguardando_usuario', 'resolvido', 'encerrado_tecnico', 'cancelado'].includes(k)
+  );
 
   return (
-    <div className="p-4 lg:p-8 max-w-4xl mx-auto space-y-5">
+    <div className="p-4 lg:p-8 max-w-4xl mx-auto space-y-5 pb-24 lg:pb-8">
       <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="mb-2">
         <ArrowLeft className="w-4 h-4 mr-1" /> Voltar
       </Button>
@@ -122,7 +208,7 @@ export default function TicketDetail() {
           <p className="text-xs font-mono text-muted-foreground">#{ticket.protocol}</p>
           <h1 className="text-xl font-bold mt-1">{ticket.title}</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <StatusBadge status={ticket.status} />
           <PriorityBadge priority={ticket.priority} />
         </div>
@@ -135,12 +221,13 @@ export default function TicketDetail() {
             <TabsList className="mb-4">
               <TabsTrigger value="chat">Chat</TabsTrigger>
               <TabsTrigger value="detalhes">Detalhes</TabsTrigger>
+              <TabsTrigger value="historico">Histórico</TabsTrigger>
               {ticket.attachments?.length > 0 && <TabsTrigger value="anexos">Anexos</TabsTrigger>}
             </TabsList>
 
             <TabsContent value="chat">
               <Card>
-                <TicketChat ticketId={ticketId} user={user} />
+                <TicketChat ticketId={ticketId} user={user} disabled={!isActive} />
               </Card>
             </TabsContent>
 
@@ -155,7 +242,43 @@ export default function TicketDetail() {
                     <InfoItem icon={Wrench} label="Técnico" value={ticket.technician_name || 'Não atribuído'} />
                     <InfoItem icon={Calendar} label="Abertura" value={format(new Date(ticket.created_date), "dd/MM/yyyy HH:mm", { locale: ptBR })} />
                     {ticket.resolved_at && <InfoItem icon={Calendar} label="Resolução" value={format(new Date(ticket.resolved_at), "dd/MM/yyyy HH:mm", { locale: ptBR })} />}
+                    {ticket.closed_at && <InfoItem icon={Calendar} label="Encerramento" value={format(new Date(ticket.closed_at), "dd/MM/yyyy HH:mm", { locale: ptBR })} />}
+                    {ticket.closed_by && <InfoItem icon={User} label="Encerrado por" value={ticket.closed_by} />}
+                    {ticket.close_reason && (
+                      <div className="col-span-2">
+                        <InfoItem icon={XCircle} label="Motivo do encerramento" value={ticket.close_reason} />
+                      </div>
+                    )}
                   </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Audit History Tab */}
+            <TabsContent value="historico">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Clock className="w-4 h-4" /> Histórico de Eventos
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-5 pt-0">
+                  {(!auditMessages || auditMessages.length === 0) ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">Nenhum evento registrado.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {[...auditMessages].sort((a, b) => new Date(a.created_date) - new Date(b.created_date)).map((msg) => (
+                        <div key={msg.id} className="flex gap-3 text-sm border-l-2 border-primary/30 pl-3 py-0.5">
+                          <div className="flex-1">
+                            <p className="text-sm">{msg.message}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {format(new Date(msg.created_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -181,7 +304,7 @@ export default function TicketDetail() {
         {/* Sidebar actions */}
         <div className="space-y-4">
           {/* Tech actions */}
-          {isTech && ticket.status !== 'encerrado' && (
+          {isTech && isActive && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm">Ações do Técnico</CardTitle>
@@ -196,11 +319,28 @@ export default function TicketDetail() {
                 <Select value={ticket.status} onValueChange={handleStatusChange}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {Object.entries(statusLabels).map(([k, v]) => (
+                    {techStatusOptions.map(([k, v]) => (
                       <SelectItem key={k} value={k}>{v}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Reopen button for tech/manager */}
+          {canReopen && (
+            <Card className="border-cyan-200 bg-cyan-50">
+              <CardContent className="p-4">
+                <Button
+                  variant="outline"
+                  className="w-full border-cyan-400 text-cyan-700 hover:bg-cyan-100"
+                  size="sm"
+                  onClick={handleReopen}
+                >
+                  <RotateCcw className="w-4 h-4 mr-2" />
+                  Reabrir Chamado
+                </Button>
               </CardContent>
             </Card>
           )}
@@ -229,8 +369,43 @@ export default function TicketDetail() {
               </CardContent>
             </Card>
           )}
+
+          {/* Closed info card */}
+          {!isActive && !canRate && !canReopen && (
+            <Card className="border-gray-200 bg-gray-50">
+              <CardContent className="p-4 text-center">
+                <XCircle className="w-7 h-7 text-gray-400 mx-auto mb-2" />
+                <p className="text-sm font-medium text-gray-600">{statusLabels[ticket.status] || 'Chamado encerrado'}</p>
+                {ticket.closed_at && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {format(new Date(ticket.closed_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
+
+      {/* ---- FLOATING CLOSE BUTTON (owner + active) ---- */}
+      {canClose && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 lg:static lg:translate-x-0 lg:flex lg:justify-start">
+          <Button
+            onClick={() => setCloseOpen(true)}
+            className="bg-red-600 hover:bg-red-700 text-white shadow-xl px-6 py-3 rounded-full lg:rounded-md text-sm font-semibold gap-2 flex items-center"
+          >
+            <XCircle className="w-5 h-5" />
+            Finalizar Chamado
+          </Button>
+        </div>
+      )}
+
+      <CloseTicketDialog
+        open={closeOpen}
+        onOpenChange={setCloseOpen}
+        onConfirm={handleCloseTicket}
+        loading={closeLoading}
+      />
 
       <RatingDialog open={ratingOpen} onOpenChange={setRatingOpen} onSubmit={handleRating} loading={ratingLoading} />
     </div>
@@ -240,7 +415,7 @@ export default function TicketDetail() {
 function InfoItem({ icon: Icon, label, value }) {
   return (
     <div className="flex items-start gap-2">
-      <Icon className="w-4 h-4 text-muted-foreground mt-0.5" />
+      <Icon className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
       <div>
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className="text-sm font-medium">{value}</p>

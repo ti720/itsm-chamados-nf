@@ -22,6 +22,10 @@ export const statusLabels = {
   aguardando_usuario: 'Aguardando Usuário',
   resolvido: 'Resolvido',
   encerrado: 'Encerrado',
+  encerrado_usuario: 'Encerrado pelo Usuário',
+  encerrado_tecnico: 'Encerrado pelo Técnico',
+  cancelado: 'Cancelado',
+  reaberto: 'Reaberto',
 };
 
 export const priorityColors = {
@@ -37,7 +41,17 @@ export const statusColors = {
   aguardando_usuario: 'bg-yellow-100 text-yellow-700 border-yellow-200',
   resolvido: 'bg-green-100 text-green-700 border-green-200',
   encerrado: 'bg-gray-100 text-gray-600 border-gray-200',
+  encerrado_usuario: 'bg-gray-100 text-gray-600 border-gray-200',
+  encerrado_tecnico: 'bg-gray-100 text-gray-600 border-gray-200',
+  cancelado: 'bg-red-100 text-red-700 border-red-200',
+  reaberto: 'bg-cyan-100 text-cyan-700 border-cyan-200',
 };
+
+// Statuses that are considered "active" (not closed)
+export const activeStatuses = ['aberto', 'em_atendimento', 'aguardando_usuario', 'reaberto'];
+
+// Statuses that are considered "closed"
+export const closedStatuses = ['encerrado', 'encerrado_usuario', 'encerrado_tecnico', 'cancelado'];
 
 export function generateProtocol() {
   const now = new Date();

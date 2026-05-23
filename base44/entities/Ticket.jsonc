@@ -46,7 +46,11 @@
         "em_atendimento",
         "aguardando_usuario",
         "resolvido",
-        "encerrado"
+        "encerrado",
+        "encerrado_usuario",
+        "encerrado_tecnico",
+        "cancelado",
+        "reaberto"
       ],
       "default": "aberto",
       "description": "Status atual do chamado"
@@ -85,6 +89,14 @@
     "closed_at": {
       "type": "string",
       "description": "Data de encerramento"
+    },
+    "closed_by": {
+      "type": "string",
+      "description": "Email de quem encerrou o chamado"
+    },
+    "close_reason": {
+      "type": "string",
+      "description": "Motivo do encerramento informado pelo usu\u00e1rio"
     }
   },
   "required": [
