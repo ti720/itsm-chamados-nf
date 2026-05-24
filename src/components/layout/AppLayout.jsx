@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { Menu, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import Sidebar from './Sidebar';
@@ -50,7 +50,12 @@ export default function AppLayout() {
               <Menu className="w-5 h-5" />
             </Button>
           )}
-          <span className="font-semibold text-sm">Suporte TI NORTEFILM</span>
+          <span className="font-semibold text-sm flex-1">Suporte TI NORTEFILM</span>
+          {!isRegularUser && (
+            <Button variant="ghost" size="icon" onClick={() => base44.auth.logout()} title="Sair">
+              <LogOut className="w-4 h-4 text-muted-foreground" />
+            </Button>
+          )}
         </header>
 
         <main className="flex-1 overflow-y-auto">
@@ -90,6 +95,13 @@ function MobileUserNav() {
           </a>
         );
       })}
+      <button
+        onClick={() => base44.auth.logout()}
+        className="flex flex-col items-center gap-0.5 px-4 py-1 rounded-lg transition-colors text-muted-foreground"
+      >
+        <LogOut className="w-5 h-5" />
+        <span className="text-[10px] font-medium">Sair</span>
+      </button>
     </nav>
   );
 }

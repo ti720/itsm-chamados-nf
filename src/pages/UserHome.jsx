@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from '@/components/tickets/StatusBadge';
-import { PlusCircle, MessageCircle, XCircle, Clock, CheckCircle2, Headphones, ChevronRight } from 'lucide-react';
+import { PlusCircle, MessageCircle, Clock, CheckCircle2, Headphones, ChevronRight, LogOut } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { activeStatuses } from '@/lib/ticketUtils';
@@ -24,9 +24,14 @@ export default function UserHome({ user }) {
     <div className="min-h-screen bg-background p-4 max-w-lg mx-auto">
       {/* Welcome header */}
       <div className="rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground p-6 mb-5">
-        <div className="flex items-center gap-2 mb-1 opacity-80">
-          <Headphones className="w-4 h-4" />
-          <span className="text-xs font-medium">Suporte TI NORTEFILM</span>
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2 opacity-80">
+            <Headphones className="w-4 h-4" />
+            <span className="text-xs font-medium">Suporte TI NORTEFILM</span>
+          </div>
+          <button onClick={() => base44.auth.logout()} className="opacity-70 hover:opacity-100 transition-opacity">
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
         <h1 className="text-lg font-bold mb-1">
           Olá, {user?.full_name?.split(' ')[0] || 'Usuário'}!
