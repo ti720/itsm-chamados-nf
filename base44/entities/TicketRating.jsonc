@@ -22,5 +22,78 @@
   "required": [
     "ticket_id",
     "rating"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}",
+          "data.ticket_id": {
+            "$in": {
+              "collection": "Ticket",
+              "field": "id",
+              "query": {
+                "data.user_email": "{{user.email}}"
+              }
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "data.ticket_id": {
+            "$in": {
+              "query": {
+                "$or": [
+                  {
+                    "data.user_email": "{{user.email}}"
+                  },
+                  {
+                    "data.technician_id": "{{user.id}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "technician"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "manager"
+                    }
+                  }
+                ]
+              },
+              "collection": "Ticket",
+              "field": "id"
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "manager"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "manager"
+      }
+    }
+  }
 }
