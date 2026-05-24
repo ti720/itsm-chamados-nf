@@ -36,5 +36,72 @@
   "required": [
     "ticket_id",
     "message"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.sender_email": "{{user.email}}"
+        },
+        {
+          "data.sender_role": "system",
+          "user_condition": {
+            "role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.ticket_id": {
+            "$in": {
+              "query": {
+                "$or": [
+                  {
+                    "data.user_email": "{{user.email}}"
+                  },
+                  {
+                    "data.technician_id": "{{user.id}}"
+                  },
+                  {
+                    "user_condition": {
+                      "role": "technician"
+                    }
+                  },
+                  {
+                    "user_condition": {
+                      "role": "manager"
+                    }
+                  }
+                ]
+              },
+              "collection": "Ticket",
+              "field": "id"
+            }
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "manager"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "manager"
+      }
+    }
+  }
 }
