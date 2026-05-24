@@ -10,7 +10,8 @@ import TicketChat from '@/components/tickets/TicketChat';
 import RatingDialog from '@/components/tickets/RatingDialog';
 import CloseTicketDialog from '@/components/tickets/CloseTicketDialog';
 import { categoryLabels, statusLabels, activeStatuses, closedStatuses } from '@/lib/ticketUtils';
-import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, RotateCcw, Clock } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, RotateCcw, Clock, Trash2, SendHorizonal, UserCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/components/ui/use-toast';
@@ -25,6 +26,10 @@ export default function TicketDetail() {
   const [ratingLoading, setRatingLoading] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
   const [closeLoading, setCloseLoading] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [selectedTechId, setSelectedTechId] = useState('');
+  const [techCloseOpen, setTechCloseOpen] = useState(false);
 
   const { id: ticketId } = useParams();
 
@@ -44,6 +49,17 @@ export default function TicketDetail() {
   });
 
   // Fetch audit log messages for history tab
+  const isTech = user?.role === 'technician' || user?.role === 'manager';
+  const isManager = user?.role === 'manager';
+
+  // Fetch technicians for assignment
+  const { data: allUsers = [] } = useQuery({
+    queryKey: ['users-list'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: isTech,
+  });
+  const technicians = allUsers.filter(u => u.role === 'technician' || u.role === 'manager');
+
   const { data: auditMessages } = useQuery({
     queryKey: ['ticket-audit', ticketId],
     queryFn: () => base44.entities.TicketMessage.filter({ ticket_id: ticketId, sender_role: 'system' }),
@@ -153,6 +169,57 @@ export default function TicketDetail() {
     toast({ title: 'Chamado reaberto!' });
   };
 
+  // Tech/Manager closes ticket directly
+  const handleTechClose = async () => {
+    const now = new Date().toISOString();
+    await base44.entities.Ticket.update(ticketId, {
+      status: 'encerrado_tecnico',
+      closed_at: now,
+      closed_by: user?.email,
+    });
+    await base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      sender_name: 'Sistema',
+      sender_email: 'system',
+      sender_role: 'system',
+      message: `🔴 Chamado ENCERRADO pelo técnico ${user?.full_name} em ${format(new Date(now), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`,
+    });
+    queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
+    queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
+    setTechCloseOpen(false);
+    toast({ title: '✅ Chamado encerrado!' });
+  };
+
+  // Delete ticket (manager only)
+  const handleDelete = async () => {
+    await base44.entities.Ticket.delete(ticketId);
+    toast({ title: '🗑️ Chamado excluído!' });
+    navigate('/chamados');
+  };
+
+  // Forward ticket to a technician
+  const handleForward = async () => {
+    if (!selectedTechId) return;
+    const tech = technicians.find(t => t.id === selectedTechId);
+    await base44.entities.Ticket.update(ticketId, {
+      technician_id: tech.id,
+      technician_name: tech.full_name,
+      status: 'em_atendimento',
+    });
+    await base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      sender_name: 'Sistema',
+      sender_email: 'system',
+      sender_role: 'system',
+      message: `📨 Chamado encaminhado para ${tech.full_name} por ${user?.full_name}`,
+    });
+    queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
+    queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
+    setAssignOpen(false);
+    setSelectedTechId('');
+    toast({ title: `✅ Chamado encaminhado para ${tech.full_name}!` });
+  };
+
   const handleRating = async ({ rating: r, comment }) => {
     setRatingLoading(true);
     await base44.entities.TicketRating.create({
@@ -181,8 +248,6 @@ export default function TicketDetail() {
     return <div className="p-8 text-center text-muted-foreground">Chamado não encontrado.</div>;
   }
 
-  const isTech = user?.role === 'technician' || user?.role === 'manager';
-  const isManager = user?.role === 'manager';
   const isOwner = user?.email === ticket.user_email;
   const isActive = activeStatuses.includes(ticket.status);
   const isClosed = closedStatuses.includes(ticket.status) || ticket.status === 'encerrado' || ticket.status === 'resolvido';
@@ -304,26 +369,62 @@ export default function TicketDetail() {
         {/* Sidebar actions */}
         <div className="space-y-4">
           {/* Tech actions */}
-          {isTech && isActive && (
+          {isTech && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm">Ações do Técnico</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {!ticket.technician_id && (
+                {isActive && !ticket.technician_id && (
                   <Button className="w-full" size="sm" onClick={handleAssign}>
                     <Wrench className="w-4 h-4 mr-2" />
                     Assumir Chamado
                   </Button>
                 )}
-                <Select value={ticket.status} onValueChange={handleStatusChange}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {techStatusOptions.map(([k, v]) => (
-                      <SelectItem key={k} value={k}>{v}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {isActive && (
+                  <Select value={ticket.status} onValueChange={handleStatusChange}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {techStatusOptions.map(([k, v]) => (
+                        <SelectItem key={k} value={k}>{v}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {/* Encaminhar para técnico */}
+                <Button
+                  variant="outline"
+                  className="w-full border-blue-300 text-blue-700 hover:bg-blue-50"
+                  size="sm"
+                  onClick={() => setAssignOpen(true)}
+                >
+                  <SendHorizonal className="w-4 h-4 mr-2" />
+                  Encaminhar para...
+                </Button>
+                {/* Encerrar pelo técnico */}
+                {isActive && (
+                  <Button
+                    variant="outline"
+                    className="w-full border-orange-300 text-orange-700 hover:bg-orange-50"
+                    size="sm"
+                    onClick={() => setTechCloseOpen(true)}
+                  >
+                    <XCircle className="w-4 h-4 mr-2" />
+                    Encerrar Chamado
+                  </Button>
+                )}
+                {/* Excluir (manager only) */}
+                {isManager && (
+                  <Button
+                    variant="outline"
+                    className="w-full border-red-300 text-red-700 hover:bg-red-50"
+                    size="sm"
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Excluir Chamado
+                  </Button>
+                )}
               </CardContent>
             </Card>
           )}
@@ -408,6 +509,76 @@ export default function TicketDetail() {
       />
 
       <RatingDialog open={ratingOpen} onOpenChange={setRatingOpen} onSubmit={handleRating} loading={ratingLoading} />
+
+      {/* Encerrar pelo técnico */}
+      <AlertDialog open={techCloseOpen} onOpenChange={setTechCloseOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Encerrar Chamado</AlertDialogTitle>
+            <AlertDialogDescription>
+              Confirma o encerramento deste chamado? O solicitante será notificado.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleTechClose} className="bg-orange-600 hover:bg-orange-700">
+              Encerrar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Excluir chamado */}
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir Chamado</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação é <strong>irreversível</strong>. Todos os dados, mensagens e histórico do chamado #{ticket?.protocol} serão permanentemente excluídos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+              Excluir definitivamente
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Encaminhar para técnico */}
+      <AlertDialog open={assignOpen} onOpenChange={setAssignOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <UserCheck className="w-5 h-5" /> Encaminhar Chamado
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Selecione o técnico para assumir este chamado.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="py-2">
+            <Select value={selectedTechId} onValueChange={setSelectedTechId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione um técnico..." />
+              </SelectTrigger>
+              <SelectContent>
+                {technicians.map(t => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.full_name} ({t.role === 'manager' ? 'Gestor' : 'Técnico'})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleForward} disabled={!selectedTechId}>
+              Encaminhar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
