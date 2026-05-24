@@ -111,11 +111,18 @@ export default function NewTicket() {
             {/* Attachments */}
             <div>
               <Label>Anexos / Fotos</Label>
-              <div className="mt-2">
+              <div className="mt-2 flex gap-2">
+                {/* Galeria / arquivos */}
+                <label className="flex-1 flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/50 hover:bg-muted/50 transition-all">
+                  <Paperclip className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                  <span className="text-sm text-muted-foreground">Galeria / Arquivo</span>
+                  <input type="file" multiple accept="image/*,application/pdf" className="hidden" onChange={handleFileUpload} />
+                </label>
+                {/* Câmera direta */}
                 <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/50 hover:bg-muted/50 transition-all">
-                  <Image className="w-5 h-5 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">Clique para anexar imagens ou arquivos</span>
-                  <input type="file" multiple accept="image/*" className="hidden" onChange={handleFileUpload} />
+                  <Image className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                  <span className="text-sm text-muted-foreground">📷 Câmera</span>
+                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFileUpload} />
                 </label>
               </div>
               {attachments.length > 0 && (

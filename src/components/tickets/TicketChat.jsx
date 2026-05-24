@@ -105,11 +105,19 @@ export default function TicketChat({ ticketId, user, disabled = false }) {
         </div>
       ) : (
         <div className="border-t p-3 flex gap-2">
-          <label className="flex-shrink-0">
+          {/* Galeria */}
+          <label className="flex-shrink-0" title="Galeria">
             <div className="w-10 h-10 rounded-lg border flex items-center justify-center cursor-pointer hover:bg-muted transition-colors">
               {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4 text-muted-foreground" />}
             </div>
             <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
+          </label>
+          {/* Câmera */}
+          <label className="flex-shrink-0" title="Tirar foto">
+            <div className="w-10 h-10 rounded-lg border flex items-center justify-center cursor-pointer hover:bg-muted transition-colors text-base">
+              📷
+            </div>
+            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageUpload} disabled={uploading} />
           </label>
           <Input
             placeholder="Digite sua mensagem..."
