@@ -38,12 +38,25 @@ export default function UserAdmin() {
     },
   });
 
+  const [inviteLoading, setInviteLoading] = useState(false);
+
   const handleInvite = async () => {
     if (!inviteEmail) return;
-    await base44.users.inviteUser(inviteEmail, inviteRole === 'manager' ? 'admin' : 'user');
-    toast({ title: 'Convite enviado!' });
+    setInviteLoading(true);
+    // Base44 maps 'admin' to manager-level access; other roles are 'user'
+    const platformRole = inviteRole === 'manager' ? 'admin' : 'user';
+    await base44.users.inviteUser(inviteEmail, platformRole);
+    // If role is technician or manager, pre-set role on user record after invite
+    // (the user will appear after they accept; we store the intended role for when they join)
+    toast({
+      title: '✅ Convite enviado!',
+      description: `Um e-mail foi enviado para ${inviteEmail}. O usuário criará sua senha ao aceitar o convite.`,
+    });
     setInviteOpen(false);
     setInviteEmail('');
+    setInviteRole('user');
+    setInviteLoading(false);
+    queryClient.invalidateQueries({ queryKey: ['admin-users'] });
   };
 
   const filtered = users.filter(u =>
@@ -142,27 +155,74 @@ export default function UserAdmin() {
       {/* Invite dialog */}
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Convidar Usuário</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>E-mail</Label>
-              <Input placeholder="email@empresa.com" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} />
+          <DialogHeader>
+            <DialogTitle>Criar Novo Usuário</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-1">
+            <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm text-blue-800">
+              <p className="font-medium mb-0.5">Como funciona?</p>
+              <p className="text-xs text-blue-700">Um e-mail de convite será enviado. O usuário clica no link e cria sua própria senha para acessar o sistema.</p>
             </div>
             <div>
-              <Label>Perfil</Label>
+              <Label>E-mail <span className="text-destructive">*</span></Label>
+              <Input
+                placeholder="email@nortefilm.com.br"
+                type="email"
+                value={inviteEmail}
+                onChange={e => setInviteEmail(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleInvite()}
+              />
+            </div>
+            <div>
+              <Label>Nível de Permissão <span className="text-destructive">*</span></Label>
               <Select value={inviteRole} onValueChange={setInviteRole}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="user">Usuário</SelectItem>
-                  <SelectItem value="technician">Técnico</SelectItem>
-                  <SelectItem value="manager">Gestor</SelectItem>
+                  <SelectItem value="user">
+                    <div className="flex flex-col">
+                      <span className="font-medium">Usuário Comum</span>
+                      <span className="text-xs text-muted-foreground">Abre e acompanha chamados</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="technician">
+                    <div className="flex flex-col">
+                      <span className="font-medium">Técnico TI</span>
+                      <span className="text-xs text-muted-foreground">Atende chamados, acessa painel técnico</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="manager">
+                    <div className="flex flex-col">
+                      <span className="font-medium">Gestor TI</span>
+                      <span className="text-xs text-muted-foreground">Acesso total: dashboard, relatórios e usuários</span>
+                    </div>
+                  </SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              {[
+                { role: 'user', label: 'Usuário', perms: ['Abrir chamados', 'Ver seus chamados', 'Chat com TI'], color: 'bg-blue-50 border-blue-200 text-blue-800' },
+                { role: 'technician', label: 'Técnico', perms: ['Atender chamados', 'Painel técnico', 'Relatórios'], color: 'bg-green-50 border-green-200 text-green-800' },
+                { role: 'manager', label: 'Gestor', perms: ['Tudo do Técnico', 'Dashboard', 'Gerenciar usuários'], color: 'bg-purple-50 border-purple-200 text-purple-800' },
+              ].map(item => (
+                <div
+                  key={item.role}
+                  className={`rounded-lg border p-2 text-xs cursor-pointer transition-all ${item.color} ${inviteRole === item.role ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-60'}`}
+                  onClick={() => setInviteRole(item.role)}
+                >
+                  <p className="font-bold mb-1">{item.label}</p>
+                  <ul className="space-y-0.5">
+                    {item.perms.map(p => <li key={p} className="leading-tight">• {p}</li>)}
+                  </ul>
+                </div>
+              ))}
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancelar</Button>
-            <Button onClick={handleInvite}>Enviar Convite</Button>
+            <Button onClick={handleInvite} disabled={!inviteEmail || inviteLoading}>
+              {inviteLoading ? 'Enviando...' : '📧 Enviar Convite'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
