@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Send, Image, Loader2 } from 'lucide-react';
+import ImageViewer from './ImageViewer';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -84,9 +85,9 @@ export default function TicketChat({ ticketId, user, disabled = false }) {
                 )}
                 <p className="text-sm">{msg.message}</p>
                 {msg.attachment_url && (
-                  <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer">
-                    <img src={msg.attachment_url} alt="Anexo" className="mt-2 rounded-lg max-w-[200px] border" />
-                  </a>
+                  <div className="mt-2">
+                    <ImageViewer url={msg.attachment_url} alt="Imagem do chat" thumbClass="max-w-[200px] h-36" />
+                  </div>
                 )}
                 <p className={cn("text-[10px] mt-1", isMe ? "text-primary-foreground/60" : "text-muted-foreground")}>
                   {format(new Date(msg.created_date), "dd/MM HH:mm", { locale: ptBR })}

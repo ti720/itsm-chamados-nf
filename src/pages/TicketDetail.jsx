@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusBadge, PriorityBadge } from '@/components/tickets/StatusBadge';
+import ImageViewer from '@/components/tickets/ImageViewer';
 import TicketChat from '@/components/tickets/TicketChat';
 import RatingDialog from '@/components/tickets/RatingDialog';
 import CloseTicketDialog from '@/components/tickets/CloseTicketDialog';
@@ -300,6 +301,16 @@ export default function TicketDetail() {
               <Card>
                 <CardContent className="p-5 space-y-3">
                   <p className="text-sm">{ticket.description}</p>
+                  {ticket.attachments?.length > 0 && (
+                    <div className="pt-2">
+                      <p className="text-xs font-semibold text-muted-foreground mb-2">📎 Imagens enviadas na abertura</p>
+                      <div className="flex flex-wrap gap-2">
+                        {ticket.attachments.map((url, i) => (
+                          <ImageViewer key={i} url={url} alt={`Anexo ${i + 1}`} thumbClass="w-28 h-20" />
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 gap-3 pt-3 border-t">
                     <InfoItem icon={Tag} label="Categoria" value={categoryLabels[ticket.category]} />
                     <InfoItem icon={User} label="Solicitante" value={ticket.user_name} />
