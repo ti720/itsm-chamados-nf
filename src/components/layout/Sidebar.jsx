@@ -2,26 +2,28 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Home, PlusCircle, List, Monitor, BarChart3, Users,
-  Building2, LogOut, X, Headphones, ChevronRight, FileText
+  Building2, LogOut, X, Headphones, ChevronRight, FileText, CalendarDays
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { cn } from '@/lib/utils';
 import { roleLabels } from '@/lib/rbac';
 
-const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText };
+const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText, CalendarDays };
 
 const navByRole = {
   user: [
     { path: '/', label: 'Início', icon: 'Home' },
     { path: '/novo-chamado', label: 'Abrir Chamado', icon: 'PlusCircle' },
     { path: '/chamados', label: 'Meus Chamados', icon: 'List' },
+    { path: '/sala-reuniao', label: 'Sala de Reunião', icon: 'CalendarDays' },
   ],
   technician: [
     { path: '/', label: 'Início', icon: 'Home' },
     { path: '/painel-tecnico', label: 'Painel Técnico', icon: 'Monitor' },
     { path: '/chamados', label: 'Chamados', icon: 'List' },
     { path: '/relatorios', label: 'Relatórios', icon: 'FileText' },
+    { path: '/sala-reuniao', label: 'Sala de Reunião', icon: 'CalendarDays' },
   ],
   manager: [
     { path: '/', label: 'Início', icon: 'Home' },
@@ -29,6 +31,8 @@ const navByRole = {
     { path: '/painel-tecnico', label: 'Painel Técnico', icon: 'Monitor' },
     { path: '/chamados', label: 'Todos os Chamados', icon: 'List' },
     { path: '/relatorios', label: 'Relatórios', icon: 'FileText' },
+    { path: '/sala-reuniao', label: 'Sala de Reunião', icon: 'CalendarDays' },
+    { path: '/sala-reuniao/admin', label: 'Painel Sala', icon: 'BarChart3' },
     { path: '/usuarios', label: 'Usuários', icon: 'Users' },
     { path: '/setores', label: 'Setores', icon: 'Building2' },
   ],

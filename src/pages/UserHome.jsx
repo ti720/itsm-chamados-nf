@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from '@/components/tickets/StatusBadge';
-import { PlusCircle, MessageCircle, Clock, CheckCircle2, Headphones, ChevronRight, LogOut } from 'lucide-react';
+import { PlusCircle, MessageCircle, Clock, CheckCircle2, Headphones, ChevronRight, LogOut, CalendarDays } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { activeStatuses } from '@/lib/ticketUtils';
@@ -39,13 +39,21 @@ export default function UserHome({ user }) {
         <p className="text-xs opacity-75">Precisando de suporte? Abra um chamado agora.</p>
       </div>
 
-      {/* Big primary action */}
-      <Link to="/novo-chamado" className="block mb-4">
-        <Button className="w-full h-16 text-base font-bold rounded-2xl shadow-lg gap-3 bg-primary hover:bg-primary/90">
-          <PlusCircle className="w-6 h-6" />
-          ABRIR CHAMADO
-        </Button>
-      </Link>
+      {/* Primary actions */}
+      <div className="flex flex-col gap-3 mb-4">
+        <Link to="/novo-chamado" className="block">
+          <Button className="w-full h-14 text-base font-bold rounded-2xl shadow-lg gap-3 bg-primary hover:bg-primary/90">
+            <PlusCircle className="w-6 h-6" />
+            ABRIR CHAMADO
+          </Button>
+        </Link>
+        <Link to="/sala-reuniao" className="block">
+          <Button className="w-full h-12 text-sm font-bold rounded-2xl shadow gap-3 bg-indigo-600 hover:bg-indigo-700 text-white">
+            <CalendarDays className="w-5 h-5" />
+            Agendar Sala de Reunião
+          </Button>
+        </Link>
+      </div>
 
       {/* Quick stats */}
       <div className="grid grid-cols-2 gap-3 mb-5">

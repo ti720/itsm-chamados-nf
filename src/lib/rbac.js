@@ -8,9 +8,9 @@ export const ROLES = {
 
 // Routes each role can access
 export const allowedRoutes = {
-  user: ['/', '/novo-chamado', '/chamados', '/chamado/:id'],
-  technician: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/relatorios'],
-  manager: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/dashboard', '/relatorios', '/usuarios', '/setores'],
+  user: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/sala-reuniao'],
+  technician: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/relatorios', '/sala-reuniao'],
+  manager: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/dashboard', '/relatorios', '/usuarios', '/setores', '/sala-reuniao', '/sala-reuniao/admin'],
 };
 
 export function canAccess(role, path) {

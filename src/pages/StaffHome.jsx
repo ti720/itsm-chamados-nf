@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StatCard from '@/components/dashboard/StatCard';
 import TicketCard from '@/components/tickets/TicketCard';
-import { PlusCircle, List, Clock, CheckCircle2, AlertTriangle, Headphones, Monitor, BarChart3 } from 'lucide-react';
+import { PlusCircle, List, Clock, CheckCircle2, AlertTriangle, Headphones, Monitor, BarChart3, CalendarDays } from 'lucide-react';
 import { activeStatuses } from '@/lib/ticketUtils';
 
 export default function StaffHome({ user }) {
@@ -60,6 +60,12 @@ export default function StaffHome({ user }) {
               <Button variant="outline" className="border-white/30 text-white hover:bg-white/10 text-sm">
                 <List className="w-4 h-4 mr-2" />
                 Chamados
+              </Button>
+            </Link>
+            <Link to="/sala-reuniao">
+              <Button className="bg-white/10 border border-white/30 text-white hover:bg-white/20 text-sm font-bold">
+                <CalendarDays className="w-4 h-4 mr-2" />
+                Agendar Sala de Reunião
               </Button>
             </Link>
           </div>
