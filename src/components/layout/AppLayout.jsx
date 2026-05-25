@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import Sidebar from './Sidebar';
 import RouteGuard from './RouteGuard';
+import ChatNotificationPopup from '@/components/tickets/ChatNotificationPopup';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -69,6 +70,9 @@ export default function AppLayout() {
           <MobileUserNav />
         )}
       </div>
+
+      {/* Popup de notificação de chat para técnicos/gestores */}
+      <ChatNotificationPopup user={user} />
     </div>
   );
 }
