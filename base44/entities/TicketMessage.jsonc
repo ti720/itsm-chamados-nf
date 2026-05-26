@@ -39,39 +39,24 @@
   ],
   "rls": {
     "create": {
-      "data.ticket_id": {
-        "$in": {
-          "collection": "Ticket",
-          "field": "id",
-          "query": {
-            "$or": [
-              {
-                "data.user_email": "{{user.email}}"
-              },
-              {
-                "data.technician_id": "{{user.id}}"
-              },
-              {
-                "$and": [
-                  {
-                    "user_condition": {
-                      "role": "technician"
-                    }
-                  },
-                  {
-                    "data.status": "aberto"
-                  }
-                ]
-              },
-              {
-                "user_condition": {
-                  "role": "manager"
-                }
-              }
-            ]
+      "$or": [
+        {
+          "data.sender_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "technician"
           }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        },
+        {
+          "data.sender_role": "system"
         }
-      }
+      ]
     },
     "read": {
       "data.ticket_id": {
@@ -84,19 +69,9 @@
                 "data.user_email": "{{user.email}}"
               },
               {
-                "data.technician_id": "{{user.id}}"
-              },
-              {
-                "$and": [
-                  {
-                    "user_condition": {
-                      "role": "technician"
-                    }
-                  },
-                  {
-                    "data.status": "aberto"
-                  }
-                ]
+                "user_condition": {
+                  "role": "technician"
+                }
               },
               {
                 "user_condition": {

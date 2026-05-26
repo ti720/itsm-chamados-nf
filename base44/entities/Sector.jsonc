@@ -28,12 +28,17 @@
       "$or": [
         {
           "user_condition": {
-            "role": "manager"
+            "role": "user"
           }
         },
         {
           "user_condition": {
             "role": "technician"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
           }
         }
       ]

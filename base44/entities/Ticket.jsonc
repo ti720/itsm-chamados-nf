@@ -109,7 +109,9 @@
     "create": {
       "$or": [
         {
-          "created_by": "{{user.email}}"
+          "user_condition": {
+            "role": "user"
+          }
         },
         {
           "user_condition": {
@@ -129,23 +131,9 @@
           "data.user_email": "{{user.email}}"
         },
         {
-          "$and": [
-            {
-              "user_condition": {
-                "role": "technician"
-              }
-            },
-            {
-              "$or": [
-                {
-                  "data.technician_id": "{{user.id}}"
-                },
-                {
-                  "data.status": "aberto"
-                }
-              ]
-            }
-          ]
+          "user_condition": {
+            "role": "technician"
+          }
         },
         {
           "user_condition": {
@@ -160,7 +148,9 @@
           "data.user_email": "{{user.email}}"
         },
         {
-          "data.technician_id": "{{user.id}}"
+          "user_condition": {
+            "role": "technician"
+          }
         },
         {
           "user_condition": {
