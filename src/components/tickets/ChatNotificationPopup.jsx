@@ -11,7 +11,9 @@ function useTicketInfo(ticketId) {
   const [ticket, setTicket] = useState(null);
   useEffect(() => {
     if (!ticketId) return;
-    base44.entities.Ticket.filter({ id: ticketId }).then(r => setTicket(r?.[0] || null));
+    base44.entities.Ticket.list('-created_date', 200).then(all => {
+      setTicket(all.find(t => t.id === ticketId) || null);
+    });
   }, [ticketId]);
   return ticket;
 }
