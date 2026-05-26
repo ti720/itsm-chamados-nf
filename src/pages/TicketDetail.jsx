@@ -105,6 +105,15 @@ export default function TicketDetail() {
     });
   };
 
+  // Helper: send closure email to requester
+  const sendClosureEmail = async (ticketData, closedByLabel, reason = null) => {
+    if (!ticketData?.user_email) return;
+    const dateFormatted = format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+    const subject = `✅ Chamado #${ticketData.protocol} encerrado — ${ticketData.title}`;
+    const body = `Olá, ${ticketData.user_name}!\n\nSeu chamado foi encerrado.\n\n📌 Título: ${ticketData.title}\n🔢 Protocolo: #${ticketData.protocol}\n📋 Status: Encerrado\n👤 Encerrado por: ${closedByLabel}\n📅 Data: ${dateFormatted}${reason ? `\n📝 Motivo: ${reason}` : ''}${ticketData.technician_name ? `\n🔧 Técnico responsável: ${ticketData.technician_name}` : ''}\n\nCaso precise de mais suporte, abra um novo chamado.\n\nAtenciosamente,\nEquipe de Suporte TI — NORTEFILM`;
+    await base44.integrations.Core.SendEmail({ to: ticketData.user_email, subject, body }).catch(() => {});
+  };
+
   // User closes their own ticket
   const handleCloseTicket = async ({ reason, rating: r, comment }) => {
     setCloseLoading(true);
@@ -148,6 +157,9 @@ export default function TicketDetail() {
       });
     }
 
+    // Send closure email to requester
+    await sendClosureEmail(ticket, user?.full_name + ' (usuário)', reason);
+
     queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-rating', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
@@ -185,6 +197,9 @@ export default function TicketDetail() {
       sender_role: 'system',
       message: `🔴 Chamado ENCERRADO pelo técnico ${user?.full_name} em ${format(new Date(now), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`,
     });
+    // Send closure email to requester
+    await sendClosureEmail(ticket, user?.full_name + ' (técnico)');
+
     queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
     setTechCloseOpen(false);
@@ -230,6 +245,10 @@ export default function TicketDetail() {
       comment,
     });
     await base44.entities.Ticket.update(ticketId, { status: 'encerrado', closed_at: new Date().toISOString() });
+
+    // Send closure email to requester
+    await sendClosureEmail(ticket, 'avaliação do usuário');
+
     queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-rating', ticketId] });
     setRatingOpen(false);
