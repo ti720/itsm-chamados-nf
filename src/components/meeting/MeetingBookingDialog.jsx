@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { CalendarDays, Clock, Users, AlertCircle, Loader2, Send } from 'lucide-react';
+import { CalendarDays, Clock, Users, AlertCircle, Loader2, Send, X, UserPlus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 
 const TIME_SLOTS = [];
@@ -34,6 +34,8 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
     participants_count: 2,
     observations: '',
   });
+  const [guestInput, setGuestInput] = useState('');
+  const [guests, setGuests] = useState([]);
 
   useEffect(() => {
     if (open && user) {
@@ -88,21 +90,21 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
       email_sent: false,
     });
 
-    // Send email to all users
+    // Send email to guests
     const dateFormatted = format(new Date(form.date + 'T00:00:00'), "dd/MM/yyyy", { locale: ptBR });
-    const subject = `📅 Sala de Reunião Reservada — ${dateFormatted} às ${form.start_time}`;
-    const body = `Olá,\n\nInformamos que a sala de reunião foi reservada.\n\n📌 Título: ${form.title}\n👤 Solicitante: ${form.requester_name}\n🏢 Setor: ${form.sector}\n📅 Data: ${dateFormatted}\n🕐 Horário: ${form.start_time} às ${form.end_time}\n👥 Participantes: ${form.participants_count}\n${form.description ? `\n📝 ${form.description}` : ''}${form.observations ? `\n\n📌 Obs: ${form.observations}` : ''}\n\nAtenciosamente,\nSistema de Agendamento — NORTEFILM`;
+    const subject = `📅 Convite: ${form.title} — ${dateFormatted} às ${form.start_time}`;
+    const body = `Olá,\n\nVocê foi convidado(a) para uma reunião na sala de reunião da NORTEFILM.\n\n📌 Título: ${form.title}\n👤 Solicitante: ${form.requester_name}\n🏢 Setor: ${form.sector}\n📅 Data: ${dateFormatted}\n🕐 Horário: ${form.start_time} às ${form.end_time}\n👥 Participantes: ${form.participants_count}\n${form.description ? `\n📝 Pauta: ${form.description}` : ''}${form.observations ? `\n\n📌 Obs: ${form.observations}` : ''}\n\nAtenciosamente,\nSistema de Agendamento — NORTEFILM`;
 
-    const emailPromises = allUsers
-      .filter(u => u.email)
-      .map(u => base44.integrations.Core.SendEmail({ to: u.email, subject, body }).catch(() => {}));
+    const emailsToSend = guests.length > 0 ? guests : [];
+    const emailPromises = emailsToSend
+      .map(email => base44.integrations.Core.SendEmail({ to: email, subject, body }).catch(() => {}));
 
     await Promise.allSettled(emailPromises);
 
     // Mark email sent
     await base44.entities.MeetingRoom.update(booking.id, { email_sent: true });
 
-    toast({ title: 'Reserva confirmada!', description: `Notificação enviada para ${allUsers.length} usuário(s).` });
+    toast({ title: 'Reserva confirmada!', description: guests.length > 0 ? `Convite enviado para ${guests.length} convidado(s).` : 'Reserva salva sem convidados.' });
     onSuccess?.();
     onOpenChange(false);
     setLoading(false);
@@ -218,10 +220,68 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
             <Textarea rows={2} value={form.observations} onChange={e => set('observations', e.target.value)} placeholder="Equipamentos necessários, configuração da sala..." />
           </div>
 
-          {/* Info */}
-          <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
-            <Send className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-            Ao confirmar, todos os {allUsers.length} usuário(s) cadastrado(s) receberão notificação por e-mail.
+          {/* Guest emails */}
+          <div className="space-y-1.5">
+            <Label className="flex items-center gap-1"><UserPlus className="w-3.5 h-3.5" /> Convidar participantes por e-mail</Label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="email@exemplo.com"
+                value={guestInput}
+                onChange={e => setGuestInput(e.target.value)}
+                onKeyDown={e => {
+                  if ((e.key === 'Enter' || e.key === ',') && guestInput.trim()) {
+                    e.preventDefault();
+                    const email = guestInput.trim().replace(/,$/, '');
+                    if (email && !guests.includes(email)) setGuests(g => [...g, email]);
+                    setGuestInput('');
+                  }
+                }}
+              />
+              <Button type="button" variant="outline" size="sm" onClick={() => {
+                const email = guestInput.trim();
+                if (email && !guests.includes(email)) setGuests(g => [...g, email]);
+                setGuestInput('');
+              }}>
+                Adicionar
+              </Button>
+            </div>
+            {/* Sugestões de usuários cadastrados */}
+            {guestInput.length > 1 && (
+              <div className="border rounded-lg bg-white shadow-sm max-h-32 overflow-y-auto">
+                {allUsers
+                  .filter(u => u.email && (u.email.toLowerCase().includes(guestInput.toLowerCase()) || u.full_name?.toLowerCase().includes(guestInput.toLowerCase())))
+                  .slice(0, 6)
+                  .map(u => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
+                      onClick={() => {
+                        if (!guests.includes(u.email)) setGuests(g => [...g, u.email]);
+                        setGuestInput('');
+                      }}
+                    >
+                      <span className="font-medium">{u.full_name}</span>
+                      <span className="text-muted-foreground text-xs ml-2">{u.email}</span>
+                    </button>
+                  ))}
+              </div>
+            )}
+            {guests.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {guests.map(email => (
+                  <span key={email} className="flex items-center gap-1 bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded-full border border-indigo-200">
+                    {email}
+                    <button onClick={() => setGuests(g => g.filter(e => e !== email))} className="hover:text-red-500 ml-0.5">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {guests.length === 0 ? 'Nenhum convidado adicionado. Digite e pressione Enter ou clique em Adicionar.' : `${guests.length} convidado(s) receberão e-mail de convite.`}
+            </p>
           </div>
 
           {/* Actions */}

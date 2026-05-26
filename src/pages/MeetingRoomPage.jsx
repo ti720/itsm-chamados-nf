@@ -174,6 +174,45 @@ export default function MeetingRoomPage() {
         </div>
       </div>
 
+      {/* All upcoming bookings — visible to everyone */}
+      <div>
+        <h2 className="font-semibold text-lg mb-3">Todos os Agendamentos</h2>
+        {activeBookings.length === 0 ? (
+          <Card className="p-8 text-center">
+            <CalendarDays className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">Nenhum agendamento ativo</p>
+          </Card>
+        ) : (
+          <div className="space-y-2">
+            {[...activeBookings]
+              .sort((a, b) => a.date.localeCompare(b.date) || a.start_time.localeCompare(b.start_time))
+              .map(booking => (
+                <div
+                  key={booking.id}
+                  onClick={() => setSelectedBooking(booking)}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl border bg-card hover:bg-muted/40 cursor-pointer transition-all"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-indigo-50 flex flex-col items-center justify-center text-indigo-700 text-[10px] font-bold leading-tight">
+                      <span>{format(parseISO(booking.date), 'dd')}</span>
+                      <span>{format(parseISO(booking.date), 'MMM', { locale: ptBR }).toUpperCase()}</span>
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">{booking.title}</p>
+                      <p className="text-xs text-muted-foreground">{booking.requester_name} · {booking.sector}</p>
+                      <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{booking.start_time} – {booking.end_time}</span>
+                        <span className="flex items-center gap-1"><Users className="w-3 h-3" />{booking.participants_count} participantes</span>
+                      </div>
+                    </div>
+                  </div>
+                  <StatusBadgeMini status={booking.status} />
+                </div>
+              ))}
+          </div>
+        )}
+      </div>
+
       {/* Dialogs */}
       <MeetingBookingDialog
         open={bookingOpen}
