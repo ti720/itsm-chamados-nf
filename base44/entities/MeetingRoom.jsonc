@@ -56,6 +56,13 @@
       "default": "agendado",
       "description": "Status da reserva"
     },
+    "guest_emails": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Lista de e-mails dos convidados"
+    },
     "cancelled_by": {
       "type": "string",
       "description": "Email de quem cancelou"
@@ -68,6 +75,11 @@
       "type": "boolean",
       "default": false,
       "description": "Se notifica\u00e7\u00e3o por email foi enviada"
+    },
+    "reminder_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se lembrete de 30 min foi enviado"
     }
   },
   "required": [

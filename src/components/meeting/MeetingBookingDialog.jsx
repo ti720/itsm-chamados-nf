@@ -88,6 +88,8 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
       requester_id: user?.id || '',
       status: 'agendado',
       email_sent: false,
+      reminder_sent: false,
+      guest_emails: guests,
     });
 
     // Send email to guests
