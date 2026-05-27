@@ -3,17 +3,31 @@ import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from './StatusBadge';
 import { categoryLabels } from '@/lib/ticketUtils';
-import { Clock, User, Wrench, Tag } from 'lucide-react';
-import { format } from 'date-fns';
+import { Clock, User, Wrench, Tag, AlertTriangle } from 'lucide-react';
+import { format, differenceInHours } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+const ACTIVE_STATUSES = ['aberto', 'em_atendimento', 'aguardando_usuario', 'reaberto'];
+
 export default function TicketCard({ ticket }) {
+  const lastUpdate = ticket.updated_date || ticket.created_date;
+  const hoursStale = differenceInHours(new Date(), new Date(lastUpdate));
+  const isStale = ACTIVE_STATUSES.includes(ticket.status) && hoursStale >= 24;
+
   return (
     <Link to={`/chamado/${ticket.id}`}>
-      <Card className="p-4 hover:shadow-md transition-all hover:border-primary/30 cursor-pointer group">
+      <Card className={`p-4 hover:shadow-md transition-all hover:border-primary/30 cursor-pointer group ${isStale ? 'border-amber-400 bg-amber-50/40' : ''}`}>
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-mono text-muted-foreground mb-1">#{ticket.protocol}</p>
+            <div className="flex items-center gap-1.5 mb-1">
+              <p className="text-xs font-mono text-muted-foreground">#{ticket.protocol}</p>
+              {isStale && (
+                <span title={`Sem atualização há ${hoursStale}h`} className="flex items-center gap-1 text-amber-600 text-xs font-medium">
+                  <AlertTriangle className="w-3.5 h-3.5 fill-amber-100" />
+                  {hoursStale}h sem atualização
+                </span>
+              )}
+            </div>
             <h3 className="font-semibold text-sm group-hover:text-primary transition-colors truncate">
               {ticket.title}
             </h3>

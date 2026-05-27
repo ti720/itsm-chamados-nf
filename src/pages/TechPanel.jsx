@@ -18,10 +18,14 @@ export default function TechPanel() {
     queryFn: () => base44.entities.Ticket.list('-created_date', 200),
   });
 
+  const ACTIVE_STATUSES = ['aberto', 'em_atendimento', 'aguardando_usuario', 'reaberto'];
+  const isStale = (t) => ACTIVE_STATUSES.includes(t.status) && ((new Date() - new Date(t.updated_date || t.created_date)) / 3600000) >= 24;
+
   const queue = allTickets.filter(t => t.status === 'aberto');
   const myTickets = allTickets.filter(t => t.technician_id === user?.id || t.technician_name === user?.full_name);
   const myActive = myTickets.filter(t => t.status !== 'encerrado');
   const myResolved = myTickets.filter(t => t.status === 'resolvido' || t.status === 'encerrado');
+  const staleCount = allTickets.filter(isStale).length;
 
   return (
     <div className="p-4 lg:p-8 max-w-5xl mx-auto space-y-6">
@@ -32,6 +36,12 @@ export default function TechPanel() {
         <StatCard title="Meus Ativos" value={myActive.length} icon={Clock} color="bg-purple-500" />
         <StatCard title="Resolvidos" value={myResolved.length} icon={CheckCircle2} color="bg-green-500" />
         <StatCard title="Críticos na Fila" value={queue.filter(t => t.priority === 'critica').length} icon={AlertTriangle} color="bg-red-500" />
+        {staleCount > 0 && (
+          <div className="col-span-2 lg:col-span-4 flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-800 rounded-lg px-4 py-2.5 text-sm font-medium">
+            <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+            {staleCount} chamado{staleCount > 1 ? 's' : ''} sem atualização há mais de 24 horas
+          </div>
+        )}
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
