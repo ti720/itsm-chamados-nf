@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,8 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, UserPlus, Pencil } from 'lucide-react';
+import { Search, UserPlus, Pencil, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { useOutletContext } from 'react-router-dom';
 
 const roleLabels = { user: 'Usuário', technician: 'Técnico', manager: 'Gestor' };
 const roleColors = { user: 'bg-blue-100 text-blue-700', technician: 'bg-green-100 text-green-700', manager: 'bg-purple-100 text-purple-700' };
@@ -18,11 +19,17 @@ const roleColors = { user: 'bg-blue-100 text-blue-700', technician: 'bg-green-10
 export default function UserAdmin() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user: currentUser } = useOutletContext();
   const [search, setSearch] = useState('');
   const [editUser, setEditUser] = useState(null);
+  const [deleteUser, setDeleteUser] = useState(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('user');
+
+  const isManager = currentUser?.role === 'manager';
+  const canEdit = (u) => isManager || currentUser?.id === u.id;
+  const canDelete = (u) => isManager || currentUser?.id === u.id;
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['admin-users'],
@@ -35,6 +42,15 @@ export default function UserAdmin() {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       setEditUser(null);
       toast({ title: 'Usuário atualizado!' });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => base44.entities.User.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      setDeleteUser(null);
+      toast({ title: 'Usuário removido!' });
     },
   });
 
@@ -99,9 +115,14 @@ export default function UserAdmin() {
                   </TableCell>
                   <TableCell className="text-sm">{u.sector || '—'}</TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="icon" onClick={() => setEditUser({ ...u })}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
+                   <div className="flex items-center gap-1">
+                     <Button variant="ghost" size="icon" onClick={() => setEditUser({ ...u })} disabled={!canEdit(u)} title={!canEdit(u) ? 'Sem permissão' : 'Editar'}>
+                       <Pencil className="w-4 h-4" />
+                     </Button>
+                     <Button variant="ghost" size="icon" onClick={() => setDeleteUser(u)} disabled={!canDelete(u)} title={!canDelete(u) ? 'Sem permissão' : 'Excluir'} className="text-destructive hover:text-destructive">
+                       <Trash2 className="w-4 h-4" />
+                     </Button>
+                   </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -109,6 +130,22 @@ export default function UserAdmin() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Delete confirmation dialog */}
+      <Dialog open={!!deleteUser} onOpenChange={() => setDeleteUser(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirmar Exclusão</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Tem certeza que deseja excluir o usuário <strong>{deleteUser?.full_name}</strong>? Esta ação não pode ser desfeita.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteUser(null)}>Cancelar</Button>
+            <Button variant="destructive" onClick={() => deleteMutation.mutate(deleteUser.id)} disabled={deleteMutation.isPending}>
+              {deleteMutation.isPending ? 'Excluindo...' : 'Excluir'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit dialog */}
       <Dialog open={!!editUser} onOpenChange={() => setEditUser(null)}>
