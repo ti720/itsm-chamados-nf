@@ -16,7 +16,7 @@ const roleColors = {
   system: 'bg-gray-50 border-gray-200',
 };
 
-export default function TicketChat({ ticketId, user, disabled = false }) {
+export default function TicketChat({ ticketId, user, disabled = false, hideMessages = false, onMessageSent }) {
   const [message, setMessage] = useState('');
   const [uploading, setUploading] = useState(false);
   const messagesEndRef = useRef(null);
@@ -26,17 +26,19 @@ export default function TicketChat({ ticketId, user, disabled = false }) {
     queryKey: ['ticket-messages', ticketId],
     queryFn: () => base44.entities.TicketMessage.filter({ ticket_id: ticketId }, 'created_date', 200),
     refetchInterval: 3000,
+    enabled: !hideMessages,
   });
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (!hideMessages) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, hideMessages]);
 
   const sendMutation = useMutation({
     mutationFn: (data) => base44.entities.TicketMessage.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ticket-messages', ticketId] });
       setMessage('');
+      onMessageSent?.();
     },
   });
 
@@ -69,35 +71,37 @@ export default function TicketChat({ ticketId, user, disabled = false }) {
   };
 
   return (
-    <div className="flex flex-col h-[400px] lg:h-[500px]">
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {messages.length === 0 && (
-          <p className="text-center text-muted-foreground text-sm py-8">Nenhuma mensagem ainda</p>
-        )}
-        {messages.map(msg => {
-          const isMe = msg.sender_email === user?.email;
-          return (
-            <div key={msg.id} className={cn("flex", isMe ? "justify-end" : "justify-start")}>
-              <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 border", isMe ? "bg-primary text-primary-foreground border-primary" : roleColors[msg.sender_role])}>
-                {!isMe && (
-                  <p className="text-xs font-semibold mb-1 opacity-70">{msg.sender_name}</p>
-                )}
-                <p className="text-sm">{msg.message}</p>
-                {msg.attachment_url && (
-                  <div className="mt-2">
-                    <ImageViewer url={msg.attachment_url} alt="Imagem do chat" thumbClass="max-w-[200px] h-36" />
-                  </div>
-                )}
-                <p className={cn("text-[10px] mt-1", isMe ? "text-primary-foreground/60" : "text-muted-foreground")}>
-                  {format(new Date(msg.created_date), "dd/MM HH:mm", { locale: ptBR })}
-                </p>
+    <div className="flex flex-col">
+      {/* Messages — hidden when parent handles the timeline */}
+      {!hideMessages && (
+        <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ minHeight: 300 }}>
+          {messages.length === 0 && (
+            <p className="text-center text-muted-foreground text-sm py-8">Nenhuma mensagem ainda</p>
+          )}
+          {messages.map(msg => {
+            const isMe = msg.sender_email === user?.email;
+            return (
+              <div key={msg.id} className={cn("flex", isMe ? "justify-end" : "justify-start")}>
+                <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 border", isMe ? "bg-primary text-primary-foreground border-primary" : roleColors[msg.sender_role])}>
+                  {!isMe && (
+                    <p className="text-xs font-semibold mb-1 opacity-70">{msg.sender_name}</p>
+                  )}
+                  <p className="text-sm">{msg.message}</p>
+                  {msg.attachment_url && (
+                    <div className="mt-2">
+                      <ImageViewer url={msg.attachment_url} alt="Imagem do chat" thumbClass="max-w-[200px] h-36" />
+                    </div>
+                  )}
+                  <p className={cn("text-[10px] mt-1", isMe ? "text-primary-foreground/60" : "text-muted-foreground")}>
+                    {format(new Date(msg.created_date), "dd/MM HH:mm", { locale: ptBR })}
+                  </p>
+                </div>
               </div>
-            </div>
-          );
-        })}
-        <div ref={messagesEndRef} />
-      </div>
+            );
+          })}
+          <div ref={messagesEndRef} />
+        </div>
+      )}
 
       {/* Input */}
       {disabled ? (

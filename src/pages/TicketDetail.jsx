@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { StatusBadge, PriorityBadge } from '@/components/tickets/StatusBadge';
 import ImageViewer from '@/components/tickets/ImageViewer';
 import TicketChat from '@/components/tickets/TicketChat';
+import TicketTimeline from '@/components/tickets/TicketTimeline';
 import RatingDialog from '@/components/tickets/RatingDialog';
 import CloseTicketDialog from '@/components/tickets/CloseTicketDialog';
 import { categoryLabels, statusLabels, activeStatuses, closedStatuses } from '@/lib/ticketUtils';
@@ -49,7 +50,6 @@ export default function TicketDetail() {
     enabled: !!ticketId,
   });
 
-  // Fetch audit log messages for history tab
   const isTech = user?.role === 'technician' || user?.role === 'manager';
   const isManager = user?.role === 'manager';
 
@@ -61,9 +61,11 @@ export default function TicketDetail() {
   });
   const technicians = allUsers.filter(u => u.role === 'technician' || u.role === 'manager');
 
-  const { data: auditMessages } = useQuery({
-    queryKey: ['ticket-audit', ticketId],
-    queryFn: () => base44.entities.TicketMessage.filter({ ticket_id: ticketId, sender_role: 'system' }),
+  // All messages (chat + system events) for timeline
+  const { data: allMessages = [] } = useQuery({
+    queryKey: ['ticket-messages-all', ticketId],
+    queryFn: () => base44.entities.TicketMessage.filter({ ticket_id: ticketId }, 'created_date', 500),
+    refetchInterval: 5000,
     enabled: !!ticketId,
   });
 
@@ -71,7 +73,7 @@ export default function TicketDetail() {
     mutationFn: (data) => base44.entities.Ticket.update(ticketId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
-      queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
+      queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] });
     },
   });
 
@@ -201,7 +203,7 @@ export default function TicketDetail() {
     await sendClosureEmail(ticket, user?.full_name + ' (técnico)');
 
     queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
-    queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
+    queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] });
     setTechCloseOpen(false);
     toast({ title: '✅ Chamado encerrado!' });
   };
@@ -302,17 +304,36 @@ export default function TicketDetail() {
       {/* Info + Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2">
-          <Tabs defaultValue="chat">
+          <Tabs defaultValue="acompanhamento">
             <TabsList className="mb-4">
-              <TabsTrigger value="chat">Chat</TabsTrigger>
+              <TabsTrigger value="acompanhamento">Acompanhamento</TabsTrigger>
               <TabsTrigger value="detalhes">Detalhes</TabsTrigger>
-              <TabsTrigger value="historico">Histórico</TabsTrigger>
               {ticket.attachments?.length > 0 && <TabsTrigger value="anexos">Anexos</TabsTrigger>}
             </TabsList>
 
-            <TabsContent value="chat">
-              <Card>
-                <TicketChat ticketId={ticketId} user={user} disabled={!isActive} />
+            {/* Unified Timeline + Chat */}
+            <TabsContent value="acompanhamento">
+              <Card className="flex flex-col" style={{ minHeight: 480 }}>
+                <CardHeader className="pb-2 border-b">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Clock className="w-4 h-4" /> Acompanhamento do Chamado
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    Todas as mensagens, tratativas e eventos registrados
+                  </p>
+                </CardHeader>
+                {/* Timeline scroll area */}
+                <div className="flex-1 overflow-y-auto px-2" style={{ maxHeight: 360 }}>
+                  <TicketTimeline messages={allMessages} currentUserEmail={user?.email} />
+                </div>
+                {/* Chat input */}
+                <TicketChat
+                  ticketId={ticketId}
+                  user={user}
+                  disabled={!isActive}
+                  hideMessages
+                  onMessageSent={() => queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] })}
+                />
               </Card>
             </TabsContent>
 
@@ -345,35 +366,6 @@ export default function TicketDetail() {
                       </div>
                     )}
                   </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* Audit History Tab */}
-            <TabsContent value="historico">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <Clock className="w-4 h-4" /> Histórico de Eventos
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-5 pt-0">
-                  {(!auditMessages || auditMessages.length === 0) ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">Nenhum evento registrado.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {[...auditMessages].sort((a, b) => new Date(a.created_date) - new Date(b.created_date)).map((msg) => (
-                        <div key={msg.id} className="flex gap-3 text-sm border-l-2 border-primary/30 pl-3 py-0.5">
-                          <div className="flex-1">
-                            <p className="text-sm">{msg.message}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {format(new Date(msg.created_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </CardContent>
               </Card>
             </TabsContent>

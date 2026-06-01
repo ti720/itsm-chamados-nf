@@ -52,36 +52,27 @@
           "user_condition": {
             "role": "manager"
           }
-        },
-        {
-          "data.sender_role": "system"
         }
       ]
     },
     "read": {
-      "data.ticket_id": {
-        "$in": {
-          "collection": "Ticket",
-          "field": "id",
-          "query": {
-            "$or": [
-              {
-                "data.user_email": "{{user.email}}"
-              },
-              {
-                "user_condition": {
-                  "role": "technician"
-                }
-              },
-              {
-                "user_condition": {
-                  "role": "manager"
-                }
-              }
-            ]
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "technician"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
           }
         }
-      }
+      ]
     },
     "update": {
       "user_condition": {
