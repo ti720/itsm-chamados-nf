@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { CalendarDays, Clock, Users, AlertCircle, Loader2, Send, X, UserPlus } from 'lucide-react';
+import { CalendarDays, Clock, Users, AlertCircle, Loader2, X, UserPlus, CheckCircle2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 
 const TIME_SLOTS = [];
@@ -18,30 +18,48 @@ for (let h = 7; h <= 22; h++) {
   TIME_SLOTS.push(`${String(h).padStart(2, '0')}:30`);
 }
 
-export default function MeetingBookingDialog({ open, onOpenChange, user, existingBookings, onSuccess }) {
+function hasConflict(bookings, date, startTime, endTime, excludeId = null) {
+  return bookings.some(b =>
+    b.id !== excludeId &&
+    b.date === date &&
+    (b.status === 'agendado' || b.status === 'em_andamento') &&
+    startTime < b.end_time &&
+    endTime > b.start_time
+  );
+}
+
+export default function MeetingBookingDialog({ open, onOpenChange, user, existingBookings, onSuccess, defaultDate }) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [guestInput, setGuestInput] = useState('');
+  const [guests, setGuests] = useState([]);
+
+  const today = format(new Date(), 'yyyy-MM-dd');
 
   const [form, setForm] = useState({
     requester_name: '',
     sector: '',
     title: '',
     description: '',
-    date: format(new Date(), 'yyyy-MM-dd'),
+    date: defaultDate || today,
     start_time: '09:00',
     end_time: '10:00',
     participants_count: 2,
     observations: '',
   });
-  const [guestInput, setGuestInput] = useState('');
-  const [guests, setGuests] = useState([]);
 
   useEffect(() => {
     if (open && user) {
-      setForm(f => ({ ...f, requester_name: user.full_name || '' }));
+      setForm(f => ({
+        ...f,
+        requester_name: user.full_name || '',
+        date: defaultDate || today,
+      }));
+      setGuests([]);
+      setGuestInput('');
     }
-  }, [open, user]);
+  }, [open, user, defaultDate]);
 
   const { data: sectors = [] } = useQuery({
     queryKey: ['sectors-meeting'],
@@ -53,16 +71,9 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
     queryFn: () => base44.entities.User.list('full_name', 500),
   });
 
-  // Check conflict whenever date/time changes
   useEffect(() => {
     if (!form.date || !form.start_time || !form.end_time) return;
-    const hasConflict = existingBookings.some(b =>
-      b.date === form.date &&
-      b.status === 'agendado' &&
-      form.start_time < b.end_time &&
-      form.end_time > b.start_time
-    );
-    setConflict(hasConflict);
+    setConflict(hasConflict(existingBookings, form.date, form.start_time, form.end_time));
   }, [form.date, form.start_time, form.end_time, existingBookings]);
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
@@ -75,11 +86,16 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
     form.start_time &&
     form.end_time &&
     form.end_time > form.start_time &&
-    form.participants_count >= 1 &&
+    Number(form.participants_count) >= 1 &&
     !conflict &&
-    form.date >= format(new Date(), 'yyyy-MM-dd');
+    form.date >= today;
 
   const handleSubmit = async () => {
+    // Double-check conflict before saving
+    if (hasConflict(existingBookings, form.date, form.start_time, form.end_time)) {
+      setConflict(true);
+      return;
+    }
     setLoading(true);
     const booking = await base44.entities.MeetingRoom.create({
       ...form,
@@ -92,24 +108,27 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
       guest_emails: guests,
     });
 
-    // Send email to guests
-    const dateFormatted = format(new Date(form.date + 'T00:00:00'), "dd/MM/yyyy", { locale: ptBR });
-    const subject = `📅 Convite: ${form.title} — ${dateFormatted} às ${form.start_time}`;
-    const body = `Olá,\n\nVocê foi convidado(a) para uma reunião na sala de reunião da NORTEFILM.\n\n📌 Título: ${form.title}\n👤 Solicitante: ${form.requester_name}\n🏢 Setor: ${form.sector}\n📅 Data: ${dateFormatted}\n🕐 Horário: ${form.start_time} às ${form.end_time}\n👥 Participantes: ${form.participants_count}\n${form.description ? `\n📝 Pauta: ${form.description}` : ''}${form.observations ? `\n\n📌 Obs: ${form.observations}` : ''}\n\nAtenciosamente,\nSistema de Agendamento — NORTEFILM`;
+    // Send email invites
+    if (guests.length > 0) {
+      const dateFormatted = format(new Date(form.date + 'T00:00:00'), "dd/MM/yyyy", { locale: ptBR });
+      const subject = `📅 Convite: ${form.title} — ${dateFormatted} às ${form.start_time}`;
+      const body = `Olá,\n\nVocê foi convidado(a) para uma reunião.\n\n📌 Título: ${form.title}\n👤 Solicitante: ${form.requester_name}\n🏢 Setor: ${form.sector}\n📅 Data: ${dateFormatted}\n🕐 Horário: ${form.start_time} às ${form.end_time}\n👥 Participantes: ${form.participants_count}${form.description ? `\n\n📝 Pauta: ${form.description}` : ''}${form.observations ? `\n\n📌 Obs: ${form.observations}` : ''}\n\nAtenciosamente,\nSistema de Agendamento`;
+      await Promise.allSettled(
+        guests.map(email => base44.integrations.Core.SendEmail({ to: email, subject, body }).catch(() => {}))
+      );
+      await base44.entities.MeetingRoom.update(booking.id, { email_sent: true });
+    }
 
-    const emailsToSend = guests.length > 0 ? guests : [];
-    const emailPromises = emailsToSend
-      .map(email => base44.integrations.Core.SendEmail({ to: email, subject, body }).catch(() => {}));
-
-    await Promise.allSettled(emailPromises);
-
-    // Mark email sent
-    await base44.entities.MeetingRoom.update(booking.id, { email_sent: true });
-
-    toast({ title: 'Reserva confirmada!', description: guests.length > 0 ? `Convite enviado para ${guests.length} convidado(s).` : 'Reserva salva sem convidados.' });
+    toast({ title: '✅ Reserva confirmada!', description: guests.length > 0 ? `Convite enviado para ${guests.length} convidado(s).` : 'Reserva salva com sucesso.' });
     onSuccess?.();
     onOpenChange(false);
     setLoading(false);
+  };
+
+  const addGuest = (email) => {
+    const e = email.trim();
+    if (e && !guests.includes(e)) setGuests(g => [...g, e]);
+    setGuestInput('');
   };
 
   return (
@@ -118,12 +137,12 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="w-5 h-5 text-indigo-600" />
-            Agendar Sala de Reunião
+            Nova Reserva — Sala de Reunião
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
-          {/* Requester name */}
+          {/* Requester */}
           <div className="space-y-1.5">
             <Label>Nome do solicitante *</Label>
             <Input value={form.requester_name} onChange={e => set('requester_name', e.target.value)} placeholder="Seu nome completo" />
@@ -142,7 +161,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
                 </SelectContent>
               </Select>
             ) : (
-              <Input value={form.sector} onChange={e => set('sector', e.target.value)} placeholder="Ex: Financeiro, TI, RH..." />
+              <Input value={form.sector} onChange={e => set('sector', e.target.value)} placeholder="Ex: TI, RH, Financeiro..." />
             )}
           </div>
 
@@ -155,24 +174,19 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
           {/* Description */}
           <div className="space-y-1.5">
             <Label>Descrição <span className="text-muted-foreground text-xs">(opcional)</span></Label>
-            <Textarea rows={2} value={form.description} onChange={e => set('description', e.target.value)} placeholder="Pauta ou objetivo da reunião..." />
+            <Textarea rows={2} value={form.description} onChange={e => set('description', e.target.value)} placeholder="Pauta ou objetivo..." />
           </div>
 
           {/* Date */}
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> Data da reserva *</Label>
-            <Input
-              type="date"
-              value={form.date}
-              min={format(new Date(), 'yyyy-MM-dd')}
-              onChange={e => set('date', e.target.value)}
-            />
+            <Label className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" /> Data *</Label>
+            <Input type="date" value={form.date} min={today} onChange={e => set('date', e.target.value)} />
           </div>
 
           {/* Time */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> Horário inicial *</Label>
+              <Label className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> Início *</Label>
               <Select value={form.start_time} onValueChange={v => set('start_time', v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -181,7 +195,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> Horário final *</Label>
+              <Label className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> Término *</Label>
               <Select value={form.end_time} onValueChange={v => set('end_time', v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -191,7 +205,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
             </div>
           </div>
 
-          {/* Validation messages */}
+          {/* Validation */}
           {form.end_time && form.start_time && form.end_time <= form.start_time && (
             <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -199,32 +213,33 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
             </div>
           )}
           {conflict && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              Esta sala já está reservada neste horário.
+            <div className="flex items-start gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-lg">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <span>Esta sala já está reservada para o período selecionado. Escolha outro horário.</span>
+            </div>
+          )}
+          {!conflict && form.date && form.start_time && form.end_time && form.end_time > form.start_time && (
+            <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 p-3 rounded-lg border border-green-200">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              Horário disponível!
             </div>
           )}
 
           {/* Participants */}
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Quantidade de participantes *</Label>
-            <Input
-              type="number"
-              min={1}
-              value={form.participants_count}
-              onChange={e => set('participants_count', e.target.value)}
-            />
+            <Label className="flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Participantes *</Label>
+            <Input type="number" min={1} value={form.participants_count} onChange={e => set('participants_count', e.target.value)} />
           </div>
 
           {/* Observations */}
           <div className="space-y-1.5">
             <Label>Observações <span className="text-muted-foreground text-xs">(opcional)</span></Label>
-            <Textarea rows={2} value={form.observations} onChange={e => set('observations', e.target.value)} placeholder="Equipamentos necessários, configuração da sala..." />
+            <Textarea rows={2} value={form.observations} onChange={e => set('observations', e.target.value)} placeholder="Equipamentos, configuração..." />
           </div>
 
           {/* Guest emails */}
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1"><UserPlus className="w-3.5 h-3.5" /> Convidar participantes por e-mail</Label>
+            <Label className="flex items-center gap-1"><UserPlus className="w-3.5 h-3.5" /> Convidar por e-mail</Label>
             <div className="flex gap-2">
               <Input
                 placeholder="email@exemplo.com"
@@ -233,35 +248,26 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
                 onKeyDown={e => {
                   if ((e.key === 'Enter' || e.key === ',') && guestInput.trim()) {
                     e.preventDefault();
-                    const email = guestInput.trim().replace(/,$/, '');
-                    if (email && !guests.includes(email)) setGuests(g => [...g, email]);
-                    setGuestInput('');
+                    addGuest(guestInput.replace(/,$/, ''));
                   }
                 }}
               />
-              <Button type="button" variant="outline" size="sm" onClick={() => {
-                const email = guestInput.trim();
-                if (email && !guests.includes(email)) setGuests(g => [...g, email]);
-                setGuestInput('');
-              }}>
+              <Button type="button" variant="outline" size="sm" onClick={() => addGuest(guestInput)}>
                 Adicionar
               </Button>
             </div>
-            {/* Sugestões de usuários cadastrados */}
             {guestInput.length > 1 && (
               <div className="border rounded-lg bg-white shadow-sm max-h-32 overflow-y-auto">
                 {allUsers
-                  .filter(u => u.email && (u.email.toLowerCase().includes(guestInput.toLowerCase()) || u.full_name?.toLowerCase().includes(guestInput.toLowerCase())))
+                  .filter(u => u.email && (
+                    u.email.toLowerCase().includes(guestInput.toLowerCase()) ||
+                    u.full_name?.toLowerCase().includes(guestInput.toLowerCase())
+                  ))
                   .slice(0, 6)
                   .map(u => (
-                    <button
-                      key={u.id}
-                      type="button"
+                    <button key={u.id} type="button"
                       className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
-                      onClick={() => {
-                        if (!guests.includes(u.email)) setGuests(g => [...g, u.email]);
-                        setGuestInput('');
-                      }}
+                      onClick={() => addGuest(u.email)}
                     >
                       <span className="font-medium">{u.full_name}</span>
                       <span className="text-muted-foreground text-xs ml-2">{u.email}</span>
@@ -282,7 +288,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              {guests.length === 0 ? 'Nenhum convidado adicionado. Digite e pressione Enter ou clique em Adicionar.' : `${guests.length} convidado(s) receberão e-mail de convite.`}
+              {guests.length === 0 ? 'Nenhum convidado. Digite e pressione Enter.' : `${guests.length} convidado(s) receberão e-mail.`}
             </p>
           </div>
 
@@ -292,7 +298,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
               Cancelar
             </Button>
             <Button className="flex-1 bg-indigo-600 hover:bg-indigo-700" onClick={handleSubmit} disabled={!isValid || loading}>
-              {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Agendando...</> : 'Confirmar Reserva'}
+              {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Salvando...</> : 'Confirmar Reserva'}
             </Button>
           </div>
         </div>

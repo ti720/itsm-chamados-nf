@@ -50,6 +50,7 @@
       "type": "string",
       "enum": [
         "agendado",
+        "em_andamento",
         "cancelado",
         "finalizado"
       ],
@@ -95,11 +96,18 @@
     "create": {
       "$or": [
         {
-          "created_by_id": "{{user.id}}"
+          "user_condition": {
+            "role": "user"
+          }
         },
         {
           "user_condition": {
             "role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "technician"
           }
         }
       ]
@@ -107,7 +115,9 @@
     "read": {
       "$or": [
         {
-          "data.requester_id": "{{user.id}}"
+          "user_condition": {
+            "role": "user"
+          }
         },
         {
           "user_condition": {

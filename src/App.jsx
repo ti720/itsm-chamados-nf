@@ -16,7 +16,7 @@ import ManagerDashboard from './pages/ManagerDashboard';
 import Reports from './pages/Reports';
 import UserAdmin from './pages/UserAdmin';
 import SectorAdmin from './pages/SectorAdmin';
-import MeetingRoomPage from './pages/MeetingRoomPage';
+import MeetingRoomPage from './pages/MeetingRoomPage.jsx';
 import MeetingRoomAdmin from './pages/MeetingRoomAdmin';
 
 const AuthenticatedApp = () => {
