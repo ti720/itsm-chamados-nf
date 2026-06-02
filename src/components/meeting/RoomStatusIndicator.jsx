@@ -8,21 +8,25 @@ export default function RoomStatusIndicator({ bookings }) {
 
   const currentBooking = bookings.find(b =>
     b.date === todayStr &&
-    b.status === 'agendado' &&
+    (b.status === 'agendado' || b.status === 'em_andamento') &&
     b.start_time <= currentTime &&
     b.end_time > currentTime
   );
 
   const nextBooking = bookings
-    .filter(b => b.date === todayStr && b.status === 'agendado' && b.start_time > currentTime)
+    .filter(b =>
+      b.date === todayStr &&
+      (b.status === 'agendado' || b.status === 'em_andamento') &&
+      b.start_time > currentTime
+    )
     .sort((a, b) => a.start_time.localeCompare(b.start_time))[0];
 
   if (currentBooking) {
     return (
-      <div className="flex items-center gap-2 bg-red-500/20 border border-red-300/30 rounded-full px-4 py-2">
-        <span className="w-2.5 h-2.5 rounded-full bg-red-400 animate-pulse" />
+      <div className="flex items-center gap-2 bg-yellow-500/20 border border-yellow-300/30 rounded-full px-4 py-2">
+        <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 animate-pulse" />
         <span className="text-sm font-medium text-white">
-          Sala Ocupada · até {currentBooking.end_time}
+          Em Andamento · até {currentBooking.end_time}
         </span>
       </div>
     );
