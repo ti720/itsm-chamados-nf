@@ -92,22 +92,15 @@ export default function NewTicket() {
 
             <div>
               <Label>Setor *</Label>
-              {sectors.length > 0 ? (
-                <Select value={form.sector} onValueChange={v => setForm({ ...form, sector: v })}>
-                  <SelectTrigger><SelectValue placeholder="Selecione o setor" /></SelectTrigger>
-                  <SelectContent>
-                    {sectors.filter(s => s.active !== false).map(s => (
-                      <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Input
-                  placeholder="Ex: TI, RH, Financeiro..."
-                  value={form.sector}
-                  onChange={e => setForm({ ...form, sector: e.target.value })}
-                />
-              )}
+              <Select value={form.sector} onValueChange={v => setForm({ ...form, sector: v })}>
+                <SelectTrigger><SelectValue placeholder="Selecione o setor" /></SelectTrigger>
+                <SelectContent>
+                  {sectors.filter(s => s.active !== false).map(s => (
+                    <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                  ))}
+                  <SelectItem value="Outros">Outros</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
