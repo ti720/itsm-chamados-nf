@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { CalendarDays, Clock, Users, AlertCircle, Loader2, X, UserPlus, CheckCircle2 } from 'lucide-react';
+import { logAudit } from '@/lib/auditLog';
 import { useQuery } from '@tanstack/react-query';
 
 const TIME_SLOTS = [];
@@ -120,6 +121,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
       await base44.entities.MeetingRoom.update(booking.id, { email_sent: true });
     }
 
+    await logAudit({ resource_type: 'meeting_room', resource_id: booking.id, resource_title: form.title, action: 'criado', actor: user, sector: form.sector, details: `${form.date} ${form.start_time}–${form.end_time} | ${form.participants_count} participante(s)` });
     toast({ title: '✅ Reserva confirmada!', description: guests.length > 0 ? `Convite enviado para ${guests.length} convidado(s).` : 'Reserva salva com sucesso.' });
     onSuccess?.();
     onOpenChange(false);

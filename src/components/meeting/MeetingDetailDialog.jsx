@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { CalendarDays, Clock, Users, Building2, User, FileText, XCircle, Loader2, CheckCircle2, Pencil, AlertCircle } from 'lucide-react';
+import { logAudit } from '@/lib/auditLog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 const TIME_SLOTS = [];
@@ -92,6 +93,7 @@ export default function MeetingDetailDialog({ open, onOpenChange, booking, user,
       ...editForm,
       participants_count: Number(editForm.participants_count),
     });
+    await logAudit({ resource_type: 'meeting_room', resource_id: booking.id, resource_title: booking.title, action: 'alterado', actor: user, sector: booking.sector, details: `Editado: ${editForm.date} ${editForm.start_time}–${editForm.end_time}` });
     toast({ title: '✅ Reserva atualizada com sucesso!' });
     onSuccess?.();
     setEditing(false);
@@ -105,6 +107,7 @@ export default function MeetingDetailDialog({ open, onOpenChange, booking, user,
       cancelled_by: user?.email,
       cancelled_reason: cancelReason,
     });
+    await logAudit({ resource_type: 'meeting_room', resource_id: booking.id, resource_title: booking.title, action: 'cancelado', actor: user, sector: booking.sector, status_before: booking.status, status_after: 'cancelado', details: cancelReason || 'Sem motivo informado' });
     toast({ title: 'Reserva cancelada', description: 'A reserva foi cancelada.' });
     onSuccess?.();
     setLoading(false);
@@ -114,6 +117,7 @@ export default function MeetingDetailDialog({ open, onOpenChange, booking, user,
   const handleFinish = async () => {
     setLoading(true);
     await base44.entities.MeetingRoom.update(booking.id, { status: 'finalizado' });
+    await logAudit({ resource_type: 'meeting_room', resource_id: booking.id, resource_title: booking.title, action: 'finalizado', actor: user, sector: booking.sector, status_before: booking.status, status_after: 'finalizado' });
     toast({ title: 'Reserva finalizada.' });
     onSuccess?.();
     setLoading(false);

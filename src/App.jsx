@@ -18,6 +18,7 @@ import UserAdmin from './pages/UserAdmin';
 import SectorAdmin from './pages/SectorAdmin';
 import MeetingRoomPage from './pages/MeetingRoomPage.jsx';
 import MeetingRoomAdmin from './pages/MeetingRoomAdmin';
+import AuditLogPage from './pages/AuditLogPage';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -56,6 +57,7 @@ const AuthenticatedApp = () => {
         <Route path="/setores" element={<SectorAdmin />} />
         <Route path="/sala-reuniao" element={<MeetingRoomPage />} />
         <Route path="/sala-reuniao/admin" element={<MeetingRoomAdmin />} />
+        <Route path="/auditoria" element={<AuditLogPage />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

@@ -14,6 +14,7 @@ import CloseTicketDialog from '@/components/tickets/CloseTicketDialog';
 import { categoryLabels, statusLabels, activeStatuses, closedStatuses } from '@/lib/ticketUtils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, RotateCcw, Clock, Trash2, SendHorizonal, UserCheck } from 'lucide-react';
+import { logAudit } from '@/lib/auditLog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/components/ui/use-toast';
@@ -90,6 +91,7 @@ export default function TicketDetail() {
       sender_role: 'system',
       message: `🔧 ${user?.full_name} assumiu o chamado.`,
     });
+    logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'assumido', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'em_atendimento', technician_name: user?.full_name });
     toast({ title: 'Chamado assumido!' });
   };
 
@@ -105,6 +107,7 @@ export default function TicketDetail() {
       sender_role: 'system',
       message: `📋 Status alterado para: ${statusLabels[newStatus]} por ${user?.full_name}`,
     });
+    logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'alterado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: newStatus, technician_name: ticket?.technician_name, details: `Status alterado para: ${statusLabels[newStatus]}` });
   };
 
   // Helper: send closure email to requester
@@ -162,6 +165,8 @@ export default function TicketDetail() {
     // Send closure email to requester
     await sendClosureEmail(ticket, user?.full_name + ' (usuário)', reason);
 
+    await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'encerrado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'encerrado_usuario', technician_name: ticket?.technician_name, details: reason || 'Encerrado pelo usuário' });
+
     queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-rating', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
@@ -181,6 +186,7 @@ export default function TicketDetail() {
       sender_role: 'system',
       message: `🔄 Chamado REABERTO por ${user?.full_name} (${user?.role}) em ${format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`,
     });
+    logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'reaberto', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'reaberto', technician_name: ticket?.technician_name });
     toast({ title: 'Chamado reaberto!' });
   };
 
@@ -201,6 +207,8 @@ export default function TicketDetail() {
     });
     // Send closure email to requester
     await sendClosureEmail(ticket, user?.full_name + ' (técnico)');
+
+    await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'encerrado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'encerrado_tecnico', technician_name: user?.full_name, details: 'Encerrado pelo técnico' });
 
     queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] });
@@ -231,6 +239,7 @@ export default function TicketDetail() {
       sender_role: 'system',
       message: `📨 Chamado encaminhado para ${tech.full_name} por ${user?.full_name}`,
     });
+    await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'encaminhado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'em_atendimento', technician_name: tech.full_name, details: `Encaminhado para ${tech.full_name}` });
     queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-audit', ticketId] });
     setAssignOpen(false);

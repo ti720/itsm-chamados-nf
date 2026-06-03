@@ -1,0 +1,131 @@
+{
+  "name": "AuditLog",
+  "type": "object",
+  "properties": {
+    "resource_type": {
+      "type": "string",
+      "enum": [
+        "ticket",
+        "meeting_room"
+      ],
+      "description": "Tipo de recurso auditado"
+    },
+    "resource_id": {
+      "type": "string",
+      "description": "ID do recurso (ticket ou reserva)"
+    },
+    "resource_title": {
+      "type": "string",
+      "description": "T\u00edtulo do recurso para exibi\u00e7\u00e3o"
+    },
+    "resource_protocol": {
+      "type": "string",
+      "description": "Protocolo do chamado (apenas tickets)"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "criado",
+        "alterado",
+        "assumido",
+        "encerrado",
+        "cancelado",
+        "reaberto",
+        "encaminhado",
+        "finalizado"
+      ],
+      "description": "A\u00e7\u00e3o realizada"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Nome de quem realizou a a\u00e7\u00e3o"
+    },
+    "actor_email": {
+      "type": "string",
+      "description": "E-mail de quem realizou a a\u00e7\u00e3o"
+    },
+    "actor_role": {
+      "type": "string",
+      "description": "Papel de quem realizou a a\u00e7\u00e3o"
+    },
+    "details": {
+      "type": "string",
+      "description": "Detalhes adicionais da a\u00e7\u00e3o"
+    },
+    "sector": {
+      "type": "string",
+      "description": "Setor envolvido"
+    },
+    "category": {
+      "type": "string",
+      "description": "Categoria (tickets)"
+    },
+    "priority": {
+      "type": "string",
+      "description": "Prioridade (tickets)"
+    },
+    "status_before": {
+      "type": "string",
+      "description": "Status anterior"
+    },
+    "status_after": {
+      "type": "string",
+      "description": "Status posterior"
+    },
+    "technician_name": {
+      "type": "string",
+      "description": "T\u00e9cnico envolvido"
+    }
+  },
+  "required": [
+    "resource_type",
+    "resource_id",
+    "action",
+    "actor_name"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "technician"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "technician"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "manager"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "manager"
+      }
+    }
+  }
+}

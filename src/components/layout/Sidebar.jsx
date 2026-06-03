@@ -2,14 +2,14 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Home, PlusCircle, List, Monitor, BarChart3, Users,
-  Building2, LogOut, X, Headphones, ChevronRight, FileText, CalendarDays
+  Building2, LogOut, X, Headphones, ChevronRight, FileText, CalendarDays, ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { cn } from '@/lib/utils';
 import { roleLabels } from '@/lib/rbac';
 
-const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText, CalendarDays };
+const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText, CalendarDays, ShieldCheck };
 
 const navByRole = {
   user: [
@@ -35,6 +35,7 @@ const navByRole = {
     { path: '/sala-reuniao/admin', label: 'Painel Sala', icon: 'BarChart3' },
     { path: '/usuarios', label: 'Usuários', icon: 'Users' },
     { path: '/setores', label: 'Setores', icon: 'Building2' },
+    { path: '/auditoria', label: 'Auditoria', icon: 'ShieldCheck' },
   ],
 };
 

@@ -11,6 +11,7 @@ import { categoryLabels, priorityLabels, generateProtocol } from '@/lib/ticketUt
 import { PlusCircle, Paperclip, X, Image, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { useQuery } from '@tanstack/react-query';
+import { logAudit } from '@/lib/auditLog';
 
 export default function NewTicket() {
   const { user } = useOutletContext();
@@ -59,6 +60,7 @@ export default function NewTicket() {
       sector: form.sector,
       attachments,
     });
+    await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${user?.full_name}` });
     toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
     navigate(`/chamado/${ticket.id}`);
   };
