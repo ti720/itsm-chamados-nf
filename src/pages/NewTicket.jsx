@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { categoryLabels, priorityLabels, generateProtocol } from '@/lib/ticketUtils';
 import { PlusCircle, Paperclip, X, Image, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { useQuery } from '@tanstack/react-query';
 
 export default function NewTicket() {
   const { user } = useOutletContext();
@@ -22,6 +23,12 @@ export default function NewTicket() {
     description: '',
     category: '',
     priority: 'media',
+    sector: user?.sector || '',
+  });
+
+  const { data: sectors = [] } = useQuery({
+    queryKey: ['sectors'],
+    queryFn: () => base44.entities.Sector.list('name', 100),
   });
 
   const handleFileUpload = async (e) => {
@@ -38,7 +45,7 @@ export default function NewTicket() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title || !form.description || !form.category) {
+    if (!form.title || !form.description || !form.category || !form.sector) {
       toast({ title: 'Preencha todos os campos obrigatórios', variant: 'destructive' });
       return;
     }
@@ -49,7 +56,7 @@ export default function NewTicket() {
       status: 'aberto',
       user_name: user?.full_name || 'Usuário',
       user_email: user?.email,
-      sector: user?.sector || '',
+      sector: form.sector,
       attachments,
     });
     toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
@@ -81,6 +88,26 @@ export default function NewTicket() {
                 value={form.description}
                 onChange={e => setForm({ ...form, description: e.target.value })}
               />
+            </div>
+
+            <div>
+              <Label>Setor *</Label>
+              {sectors.length > 0 ? (
+                <Select value={form.sector} onValueChange={v => setForm({ ...form, sector: v })}>
+                  <SelectTrigger><SelectValue placeholder="Selecione o setor" /></SelectTrigger>
+                  <SelectContent>
+                    {sectors.filter(s => s.active !== false).map(s => (
+                      <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input
+                  placeholder="Ex: TI, RH, Financeiro..."
+                  value={form.sector}
+                  onChange={e => setForm({ ...form, sector: e.target.value })}
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
