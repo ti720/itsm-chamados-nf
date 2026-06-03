@@ -34,6 +34,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
   const [conflict, setConflict] = useState(false);
   const [guestInput, setGuestInput] = useState('');
   const [guests, setGuests] = useState([]);
+  const [guestFocused, setGuestFocused] = useState(false);
 
   const today = format(new Date(), 'yyyy-MM-dd');
 
@@ -240,55 +241,82 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
           {/* Guest emails */}
           <div className="space-y-1.5">
             <Label className="flex items-center gap-1"><UserPlus className="w-3.5 h-3.5" /> Convidar por e-mail</Label>
-            <div className="flex gap-2">
-              <Input
-                placeholder="email@exemplo.com"
-                value={guestInput}
-                onChange={e => setGuestInput(e.target.value)}
-                onKeyDown={e => {
-                  if ((e.key === 'Enter' || e.key === ',') && guestInput.trim()) {
-                    e.preventDefault();
-                    addGuest(guestInput.replace(/,$/, ''));
-                  }
-                }}
-              />
-              <Button type="button" variant="outline" size="sm" onClick={() => addGuest(guestInput)}>
-                Adicionar
-              </Button>
-            </div>
-            {guestInput.length > 1 && (
-              <div className="border rounded-lg bg-white shadow-sm max-h-32 overflow-y-auto">
-                {allUsers
-                  .filter(u => u.email && (
-                    u.email.toLowerCase().includes(guestInput.toLowerCase()) ||
-                    u.full_name?.toLowerCase().includes(guestInput.toLowerCase())
-                  ))
-                  .slice(0, 6)
-                  .map(u => (
-                    <button key={u.id} type="button"
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors"
-                      onClick={() => addGuest(u.email)}
-                    >
-                      <span className="font-medium">{u.full_name}</span>
-                      <span className="text-muted-foreground text-xs ml-2">{u.email}</span>
-                    </button>
-                  ))}
+            <div className="relative">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Digite nome ou e-mail para buscar..."
+                  value={guestInput}
+                  onChange={e => setGuestInput(e.target.value)}
+                  onFocus={() => setGuestFocused(true)}
+                  onBlur={() => setTimeout(() => setGuestFocused(false), 150)}
+                  onKeyDown={e => {
+                    if ((e.key === 'Enter' || e.key === ',') && guestInput.trim()) {
+                      e.preventDefault();
+                      addGuest(guestInput.replace(/,$/, ''));
+                    }
+                  }}
+                />
+                <Button type="button" variant="outline" size="sm" onClick={() => addGuest(guestInput)}>
+                  Adicionar
+                </Button>
               </div>
-            )}
+              {/* Autocomplete dropdown */}
+              {guestFocused && (() => {
+                const filtered = allUsers
+                  .filter(u =>
+                    u.email &&
+                    !guests.includes(u.email) &&
+                    u.email !== user?.email &&
+                    (
+                      !guestInput ||
+                      u.email.toLowerCase().includes(guestInput.toLowerCase()) ||
+                      u.full_name?.toLowerCase().includes(guestInput.toLowerCase())
+                    )
+                  )
+                  .slice(0, 8);
+                if (filtered.length === 0) return null;
+                return (
+                  <div className="absolute z-50 left-0 right-0 mt-1 border rounded-lg bg-white shadow-lg overflow-hidden">
+                    <div className="px-3 py-1.5 text-[11px] text-muted-foreground bg-muted/50 border-b font-medium">
+                      {guestInput ? 'Resultados da busca' : 'Usuários cadastrados'} — clique para adicionar
+                    </div>
+                    {filtered.map(u => (
+                      <button
+                        key={u.id}
+                        type="button"
+                        className="w-full text-left px-3 py-2.5 text-sm hover:bg-indigo-50 hover:text-indigo-700 transition-colors flex items-center gap-3 border-b last:border-0"
+                        onMouseDown={() => addGuest(u.email)}
+                      >
+                        <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold flex-shrink-0">
+                          {(u.full_name || u.email)[0].toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium truncate">{u.full_name || '—'}</p>
+                          <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
             {guests.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-1">
-                {guests.map(email => (
-                  <span key={email} className="flex items-center gap-1 bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded-full border border-indigo-200">
-                    {email}
-                    <button onClick={() => setGuests(g => g.filter(e => e !== email))} className="hover:text-red-500 ml-0.5">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
+                {guests.map(email => {
+                  const u = allUsers.find(u => u.email === email);
+                  return (
+                    <span key={email} className="flex items-center gap-1 bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded-full border border-indigo-200">
+                      {u?.full_name || email}
+                      <button onClick={() => setGuests(g => g.filter(e => e !== email))} className="hover:text-red-500 ml-0.5">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  );
+                })}
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              {guests.length === 0 ? 'Nenhum convidado. Digite e pressione Enter.' : `${guests.length} convidado(s) receberão e-mail.`}
+              {guests.length === 0 ? 'Clique no campo para ver sugestões.' : `${guests.length} convidado(s) receberão e-mail.`}
             </p>
           </div>
 
