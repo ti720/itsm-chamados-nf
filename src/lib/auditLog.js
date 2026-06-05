@@ -19,15 +19,20 @@ export async function logAudit({
   status_after,
   technician_name,
 }) {
-  await base44.entities.AuditLog.create({
+  // Extract role from root or from data.role (depends on how auth.me() returns)
+  const actorRole = actor?.role || actor?.data?.role || '';
+  const actorName = actor?.full_name || actor?.name || 'Sistema';
+  const actorEmail = actor?.email || '';
+
+  return base44.entities.AuditLog.create({
     resource_type,
-    resource_id,
+    resource_id: String(resource_id || ''),
     resource_title: resource_title || '',
     resource_protocol: resource_protocol || '',
     action,
-    actor_name: actor?.full_name || actor?.name || 'Sistema',
-    actor_email: actor?.email || '',
-    actor_role: actor?.role || '',
+    actor_name: actorName,
+    actor_email: actorEmail,
+    actor_role: actorRole,
     details: details || '',
     sector: sector || '',
     category: category || '',

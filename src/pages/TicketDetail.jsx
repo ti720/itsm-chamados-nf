@@ -78,36 +78,36 @@ export default function TicketDetail() {
     },
   });
 
-  const handleAssign = () => {
+  const handleAssign = async () => {
     updateMutation.mutate({
       technician_id: user?.id,
       technician_name: user?.full_name,
       status: 'em_atendimento',
     });
-    base44.entities.TicketMessage.create({
+    await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
       message: `🔧 ${user?.full_name} assumiu o chamado.`,
     });
-    logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'assumido', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'em_atendimento', technician_name: user?.full_name });
+    await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'assumido', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'em_atendimento', technician_name: user?.full_name });
     toast({ title: 'Chamado assumido!' });
   };
 
-  const handleStatusChange = (newStatus) => {
+  const handleStatusChange = async (newStatus) => {
     const data = { status: newStatus };
     if (newStatus === 'resolvido') data.resolved_at = new Date().toISOString();
     if (closedStatuses.includes(newStatus)) data.closed_at = new Date().toISOString();
     updateMutation.mutate(data);
-    base44.entities.TicketMessage.create({
+    await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
       message: `📋 Status alterado para: ${statusLabels[newStatus]} por ${user?.full_name}`,
     });
-    logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'alterado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: newStatus, technician_name: ticket?.technician_name, details: `Status alterado para: ${statusLabels[newStatus]}` });
+    await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'alterado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: newStatus, technician_name: ticket?.technician_name, details: `Status alterado para: ${statusLabels[newStatus]}` });
   };
 
   // Helper: send closure email to requester
@@ -177,16 +177,16 @@ export default function TicketDetail() {
   };
 
   // Tech/Manager reopens ticket
-  const handleReopen = () => {
+  const handleReopen = async () => {
     updateMutation.mutate({ status: 'reaberto', closed_at: null, closed_by: null });
-    base44.entities.TicketMessage.create({
+    await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
       message: `🔄 Chamado REABERTO por ${user?.full_name} (${user?.role}) em ${format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`,
     });
-    logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'reaberto', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'reaberto', technician_name: ticket?.technician_name });
+    await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'reaberto', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'reaberto', technician_name: ticket?.technician_name });
     toast({ title: 'Chamado reaberto!' });
   };
 

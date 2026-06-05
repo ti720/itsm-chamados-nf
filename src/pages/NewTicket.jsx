@@ -51,18 +51,22 @@ export default function NewTicket() {
       return;
     }
     setLoading(true);
-    const ticket = await base44.entities.Ticket.create({
-      ...form,
-      protocol: generateProtocol(),
-      status: 'aberto',
-      user_name: user?.full_name || 'Usuário',
-      user_email: user?.email,
-      sector: form.sector,
-      attachments,
-    });
-    await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${user?.full_name}` });
-    toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
-    navigate(`/chamado/${ticket.id}`);
+    try {
+      const ticket = await base44.entities.Ticket.create({
+        ...form,
+        protocol: generateProtocol(),
+        status: 'aberto',
+        user_name: user?.full_name || 'Usuário',
+        user_email: user?.email,
+        sector: form.sector,
+        attachments,
+      });
+      await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${user?.full_name}` });
+      toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
+      navigate(`/chamado/${ticket.id}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
