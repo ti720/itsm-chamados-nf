@@ -1,0 +1,73 @@
+{
+  "name": "AssetAudit",
+  "type": "object",
+  "properties": {
+    "audit_name": {
+      "type": "string",
+      "description": "Nome da auditoria"
+    },
+    "sector": {
+      "type": "string",
+      "description": "Setor auditado"
+    },
+    "auditor_name": {
+      "type": "string",
+      "description": "Respons\u00e1vel pela auditoria"
+    },
+    "auditor_email": {
+      "type": "string",
+      "description": "E-mail do auditor"
+    },
+    "audit_date": {
+      "type": "string",
+      "description": "Data da auditoria"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "em_andamento",
+        "finalizada"
+      ],
+      "default": "em_andamento"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string"
+          },
+          "patrimony_code": {
+            "type": "string"
+          },
+          "asset_name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "localizado",
+              "nao_localizado",
+              "divergente",
+              "outro_setor"
+            ]
+          },
+          "observations": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Itens auditados"
+    },
+    "observations": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es gerais"
+    }
+  },
+  "required": [
+    "audit_name",
+    "auditor_name",
+    "audit_date"
+  ]
+}

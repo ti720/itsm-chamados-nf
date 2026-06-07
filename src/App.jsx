@@ -19,6 +19,17 @@ import SectorAdmin from './pages/SectorAdmin';
 import MeetingRoomPage from './pages/MeetingRoomPage.jsx';
 import MeetingRoomAdmin from './pages/MeetingRoomAdmin';
 import AuditLogPage from './pages/AuditLogPage';
+import InventoryLayout from './components/inventory/InventoryLayout';
+import InventoryDashboard from './pages/inventory/InventoryDashboard';
+import AssetList from './pages/inventory/AssetList';
+import AssetForm from './pages/inventory/AssetForm';
+import AssetDetail from './pages/inventory/AssetDetail';
+import MaintenanceList from './pages/inventory/MaintenanceList';
+import MovementList from './pages/inventory/MovementList';
+import AuditoryPage from './pages/inventory/AuditoryPage';
+import TermList from './pages/inventory/TermList';
+import InventoryReports from './pages/inventory/InventoryReports';
+import InventoryImport from './pages/inventory/InventoryImport';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -58,6 +69,20 @@ const AuthenticatedApp = () => {
         <Route path="/sala-reuniao" element={<MeetingRoomPage />} />
         <Route path="/sala-reuniao/admin" element={<MeetingRoomAdmin />} />
         <Route path="/auditoria" element={<AuditLogPage />} />
+        {/* Inventário TI — with own layout */}
+        <Route path="/inventario" element={<InventoryLayout />}>
+          <Route index element={<InventoryDashboard />} />
+          <Route path="ativos" element={<AssetList />} />
+          <Route path="ativos/novo" element={<AssetForm />} />
+          <Route path="ativos/:id" element={<AssetDetail />} />
+          <Route path="ativos/:id/editar" element={<AssetForm />} />
+          <Route path="manutencao" element={<MaintenanceList />} />
+          <Route path="movimentacoes" element={<MovementList />} />
+          <Route path="auditoria" element={<AuditoryPage />} />
+          <Route path="termos" element={<TermList />} />
+          <Route path="relatorios" element={<InventoryReports />} />
+          <Route path="importar" element={<InventoryImport />} />
+        </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

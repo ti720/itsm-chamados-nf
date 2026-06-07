@@ -1,0 +1,59 @@
+{
+  "name": "AssetMovement",
+  "type": "object",
+  "properties": {
+    "asset_id": {
+      "type": "string",
+      "description": "ID do ativo"
+    },
+    "asset_patrimony_code": {
+      "type": "string",
+      "description": "C\u00f3digo patrimonial"
+    },
+    "asset_name": {
+      "type": "string",
+      "description": "Nome/modelo do ativo"
+    },
+    "movement_date": {
+      "type": "string",
+      "description": "Data da movimenta\u00e7\u00e3o"
+    },
+    "origin_sector": {
+      "type": "string",
+      "description": "Setor de origem"
+    },
+    "destination_sector": {
+      "type": "string",
+      "description": "Setor de destino"
+    },
+    "previous_responsible": {
+      "type": "string",
+      "description": "Respons\u00e1vel anterior"
+    },
+    "new_responsible": {
+      "type": "string",
+      "description": "Novo respons\u00e1vel"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Motivo da movimenta\u00e7\u00e3o"
+    },
+    "performed_by_name": {
+      "type": "string",
+      "description": "Quem realizou"
+    },
+    "performed_by_email": {
+      "type": "string",
+      "description": "E-mail de quem realizou"
+    },
+    "observations": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es"
+    }
+  },
+  "required": [
+    "asset_id",
+    "movement_date",
+    "reason"
+  ]
+}
