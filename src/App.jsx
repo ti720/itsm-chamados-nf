@@ -30,6 +30,7 @@ import AuditoryPage from './pages/inventory/AuditoryPage';
 import TermList from './pages/inventory/TermList';
 import InventoryReports from './pages/inventory/InventoryReports';
 import InventoryImport from './pages/inventory/InventoryImport';
+import DiscoveryPage from './pages/inventory/DiscoveryPage';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -82,6 +83,7 @@ const AuthenticatedApp = () => {
           <Route path="termos" element={<TermList />} />
           <Route path="relatorios" element={<InventoryReports />} />
           <Route path="importar" element={<InventoryImport />} />
+          <Route path="descoberta" element={<DiscoveryPage />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

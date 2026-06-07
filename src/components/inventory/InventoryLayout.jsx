@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Monitor, LayoutDashboard, Package, Wrench, ArrowRightLeft, BarChart2, FileText, Download, ShieldCheck, Menu, X, ChevronRight } from 'lucide-react';
+import { Monitor, LayoutDashboard, Package, Wrench, ArrowRightLeft, BarChart2, FileText, Download, ShieldCheck, Menu, X, ChevronRight, Wifi } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/inventario/termos', label: 'Termos', icon: FileText },
   { to: '/inventario/relatorios', label: 'Relatórios', icon: BarChart2 },
   { to: '/inventario/importar', label: 'Importar', icon: Download },
+  { to: '/inventario/descoberta', label: 'Descoberta', icon: Wifi },
 ];
 
 export default function InventoryLayout() {
