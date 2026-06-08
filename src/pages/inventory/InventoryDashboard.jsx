@@ -188,7 +188,6 @@ export default function InventoryDashboard() {
           { label: 'Termos', to: '/inventario/termos', emoji: '📝' },
           { label: 'Novo Ativo', to: '/inventario/ativos/novo', emoji: '➕' },
           { label: 'Importar', to: '/inventario/importar', emoji: '📥' },
-          { label: 'Descoberta', to: '/inventario/descoberta', emoji: '🔎' },
         ].map(link => (
           <Link key={link.to} to={link.to}>
             <Card className="hover:shadow-md hover:border-primary/30 transition-all cursor-pointer">
