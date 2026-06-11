@@ -48,33 +48,11 @@
     "read": {
       "$or": [
         {
-          "data.user_email": "{{user.email}}"
-        },
-        {
           "data.ticket_id": {
             "$in": {
-              "query": {
-                "$or": [
-                  {
-                    "data.user_email": "{{user.email}}"
-                  },
-                  {
-                    "data.technician_id": "{{user.id}}"
-                  },
-                  {
-                    "user_condition": {
-                      "role": "technician"
-                    }
-                  },
-                  {
-                    "user_condition": {
-                      "role": "manager"
-                    }
-                  }
-                ]
-              },
               "collection": "Ticket",
-              "field": "id"
+              "field": "id",
+              "query": {}
             }
           }
         },
