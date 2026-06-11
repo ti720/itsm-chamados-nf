@@ -58,8 +58,12 @@
     "read": {
       "$or": [
         {
-          "user_condition": {
-            "role": "user"
+          "data.ticket_id": {
+            "$in": {
+              "collection": "Ticket",
+              "field": "id",
+              "query": {}
+            }
           }
         },
         {
