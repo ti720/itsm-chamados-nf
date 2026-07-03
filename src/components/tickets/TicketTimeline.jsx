@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import ImageViewer from './ImageViewer';
+import AudioPlayer, { isAudioUrl } from './AudioPlayer';
 import {
   MessageCircle, Wrench, Settings, CheckCircle2, XCircle,
   RotateCcw, UserCheck, AlertTriangle, Info
@@ -108,11 +109,30 @@ export default function TicketTimeline({ messages, currentUserEmail }) {
                     </span>
                   </div>
                 )}
-                <p className="leading-relaxed whitespace-pre-wrap">{msg.message}</p>
-                {msg.attachment_url && (
-                  <div className="mt-2">
-                    <ImageViewer url={msg.attachment_url} alt="Imagem" thumbClass="max-w-[200px] h-36" />
-                  </div>
+                {msg.attachment_url && isAudioUrl(msg.attachment_url) ? (
+                  <>
+                    <AudioPlayer url={msg.attachment_url} />
+                    {(() => {
+                      const parts = msg.message.split('\n');
+                      const transIdx = parts.findIndex((p) => p.includes('Transcrição'));
+                      if (transIdx === -1) return null;
+                      const transcription = parts.slice(transIdx).join('\n').replace(/^📝\s*Transcrição automática:\s*/i, '');
+                      return (
+                        <p className="leading-relaxed whitespace-pre-wrap text-xs mt-1.5 opacity-90">
+                          <span className="font-medium">📝 Transcrição:</span> {transcription}
+                        </p>
+                      );
+                    })()}
+                  </>
+                ) : (
+                  <>
+                    <p className="leading-relaxed whitespace-pre-wrap">{msg.message}</p>
+                    {msg.attachment_url && (
+                      <div className="mt-2">
+                        <ImageViewer url={msg.attachment_url} alt="Imagem" thumbClass="max-w-[200px] h-36" />
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
               <p className={cn('text-[10px] mt-1 text-muted-foreground', isMe && 'text-right')}>

@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Send, Image, Loader2 } from 'lucide-react';
 import ImageViewer from './ImageViewer';
+import AudioRecorder from './AudioRecorder';
+import AudioPlayer, { isAudioUrl } from './AudioPlayer';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -92,11 +94,30 @@ export default function TicketChat({ ticketId, user, ticketOwnerEmail, disabled 
                   {!isMe && (
                     <p className="text-xs font-semibold mb-1 opacity-70">{msg.sender_name}</p>
                   )}
-                  <p className="text-sm">{msg.message}</p>
-                  {msg.attachment_url && (
-                    <div className="mt-2">
-                      <ImageViewer url={msg.attachment_url} alt="Imagem do chat" thumbClass="max-w-[200px] h-36" />
+                  {msg.attachment_url && isAudioUrl(msg.attachment_url) ? (
+                    <div className="text-sm">
+                      <AudioPlayer url={msg.attachment_url} />
+                      {(() => {
+                        const parts = (msg.message || '').split('\n');
+                        const transIdx = parts.findIndex((p) => p.includes('Transcrição'));
+                        if (transIdx === -1) return null;
+                        const transcription = parts.slice(transIdx).join('\n').replace(/^📝\s*Transcrição automática:\s*/i, '');
+                        return (
+                          <p className="whitespace-pre-wrap text-xs mt-1.5 opacity-90">
+                            <span className="font-medium">📝 Transcrição:</span> {transcription}
+                          </p>
+                        );
+                      })()}
                     </div>
+                  ) : (
+                    <>
+                      <p className="text-sm">{msg.message}</p>
+                      {msg.attachment_url && (
+                        <div className="mt-2">
+                          <ImageViewer url={msg.attachment_url} alt="Imagem do chat" thumbClass="max-w-[200px] h-36" />
+                        </div>
+                      )}
+                    </>
                   )}
                   <p className={cn("text-[10px] mt-1", isMe ? "text-primary-foreground/60" : "text-muted-foreground")}>
                     {format(new Date(msg.created_date), "dd/MM HH:mm", { locale: ptBR })}
@@ -115,7 +136,7 @@ export default function TicketChat({ ticketId, user, ticketOwnerEmail, disabled 
           <p className="text-xs text-muted-foreground">💬 Chat encerrado — chamado finalizado</p>
         </div>
       ) : (
-        <div className="border-t p-3 flex gap-2">
+        <div className="border-t p-3 flex flex-wrap gap-2 items-center">
           {/* Galeria */}
           <label className="flex-shrink-0" title="Galeria">
             <div className="w-10 h-10 rounded-lg border flex items-center justify-center cursor-pointer hover:bg-muted transition-colors">
@@ -130,6 +151,13 @@ export default function TicketChat({ ticketId, user, ticketOwnerEmail, disabled 
             </div>
             <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageUpload} disabled={uploading} />
           </label>
+          {/* Microfone / Gravação de áudio */}
+          <AudioRecorder
+            ticketId={ticketId}
+            user={user}
+            ticketOwnerEmail={ticketOwnerEmail}
+            onMessageSent={onMessageSent}
+          />
           <Input
             placeholder="Digite sua mensagem..."
             value={message}
