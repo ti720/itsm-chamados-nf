@@ -87,6 +87,8 @@ export default function TicketDetail() {
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
       sender_name: 'Sistema',
+      ticket_owner_email: ticket?.user_email,
+      sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
       message: `🔧 ${user?.full_name} assumiu o chamado.`,
@@ -102,6 +104,8 @@ export default function TicketDetail() {
     updateMutation.mutate(data);
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
+      sender_name: 'Sistema',
+      ticket_owner_email: ticket?.user_email,
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
@@ -184,6 +188,8 @@ export default function TicketDetail() {
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
       sender_name: 'Sistema',
+      ticket_owner_email: ticket?.user_email,
+      sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
       message: `🔄 Chamado REABERTO por ${user?.full_name} (${user?.role}) em ${format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`,
@@ -202,6 +208,8 @@ export default function TicketDetail() {
     });
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
+      sender_name: 'Sistema',
+      ticket_owner_email: ticket?.user_email,
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
@@ -236,6 +244,8 @@ export default function TicketDetail() {
     });
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
+      sender_name: 'Sistema',
+      ticket_owner_email: ticket?.user_email,
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
@@ -341,6 +351,7 @@ export default function TicketDetail() {
                 <TicketChat
                   ticketId={ticketId}
                   user={user}
+                  ticketOwnerEmail={ticket?.user_email}
                   disabled={!isActive}
                   hideMessages
                   onMessageSent={() => queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] })}

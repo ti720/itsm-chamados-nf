@@ -16,7 +16,7 @@ const roleColors = {
   system: 'bg-gray-50 border-gray-200',
 };
 
-export default function TicketChat({ ticketId, user, disabled = false, hideMessages = false, onMessageSent }) {
+export default function TicketChat({ ticketId, user, ticketOwnerEmail, disabled = false, hideMessages = false, onMessageSent }) {
   const [message, setMessage] = useState('');
   const [uploading, setUploading] = useState(false);
   const messagesEndRef = useRef(null);
@@ -50,6 +50,7 @@ export default function TicketChat({ ticketId, user, disabled = false, hideMessa
     if (!message.trim()) return;
     sendMutation.mutate({
       ticket_id: ticketId,
+      ticket_owner_email: ticketOwnerEmail || user?.email,
       sender_name: user?.full_name,
       sender_email: user?.email,
       sender_role: user?.role || 'user',
@@ -64,6 +65,7 @@ export default function TicketChat({ ticketId, user, disabled = false, hideMessa
     const { file_url } = await base44.integrations.Core.UploadFile({ file });
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
+      ticket_owner_email: ticketOwnerEmail || user?.email,
       sender_name: user?.full_name,
       sender_email: user?.email,
       sender_role: user?.role || 'user',
