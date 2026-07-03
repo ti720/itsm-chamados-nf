@@ -40,6 +40,10 @@ export default function TicketChat({ ticketId, user, disabled = false, hideMessa
       setMessage('');
       onMessageSent?.();
     },
+    onError: (err) => {
+      console.error('Erro ao enviar mensagem:', err);
+      alert('Não foi possível enviar a mensagem. Verifique sua conexão e tente novamente.');
+    },
   });
 
   const handleSend = () => {

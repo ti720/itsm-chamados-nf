@@ -3,18 +3,15 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Menu, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
 import Sidebar from './Sidebar';
 import RouteGuard from './RouteGuard';
 import ChatNotificationPopup from '@/components/tickets/ChatNotificationPopup';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [user, setUser] = useState(null);
+  const { user } = useAuth();
   const location = useLocation();
-
-  useEffect(() => {
-    base44.auth.me().then(setUser).catch(() => {});
-  }, []);
 
   // Close sidebar on route change (mobile)
   useEffect(() => {
