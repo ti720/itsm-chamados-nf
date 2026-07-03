@@ -13,7 +13,7 @@ import RatingDialog from '@/components/tickets/RatingDialog';
 import CloseTicketDialog from '@/components/tickets/CloseTicketDialog';
 import { categoryLabels, statusLabels, activeStatuses, closedStatuses } from '@/lib/ticketUtils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, RotateCcw, Clock, Trash2, SendHorizonal, UserCheck } from 'lucide-react';
+import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, RotateCcw, Clock, Trash2, SendHorizonal, UserCheck, Pause, Play } from 'lucide-react';
 import { logAudit } from '@/lib/auditLog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -234,6 +234,36 @@ export default function TicketDetail() {
   };
 
   // Forward ticket to a technician
+  // Pausar chamado (técnico)
+  const handlePause = async () => {
+    updateMutation.mutate({ status: 'pausado' });
+    await base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      ticket_owner_email: ticket?.user_email,
+      sender_name: 'Sistema',
+      sender_email: 'system',
+      sender_role: 'system',
+      message: `⏸️ Chamado pausado por ${user?.full_name}. Permanecerá pausado até uma atualização.`,
+    });
+    await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'alterado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'pausado', technician_name: ticket?.technician_name, details: 'Chamado pausado' });
+    toast({ title: '⏸️ Chamado pausado' });
+  };
+
+  // Retomar chamado pausado
+  const handleResume = async () => {
+    updateMutation.mutate({ status: 'em_atendimento' });
+    await base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      ticket_owner_email: ticket?.user_email,
+      sender_name: 'Sistema',
+      sender_email: 'system',
+      sender_role: 'system',
+      message: `▶️ Chamado retomado por ${user?.full_name}.`,
+    });
+    await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'alterado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: 'pausado', status_after: 'em_atendimento', technician_name: ticket?.technician_name, details: 'Chamado retomado' });
+    toast({ title: '▶️ Chamado retomado' });
+  };
+
   const handleForward = async () => {
     if (!selectedTechId) return;
     const tech = technicians.find(t => t.id === selectedTechId);
@@ -301,7 +331,7 @@ export default function TicketDetail() {
 
   // Tech status options exclude user-only statuses
   const techStatusOptions = Object.entries(statusLabels).filter(([k]) =>
-    ['aberto', 'em_atendimento', 'aguardando_usuario', 'resolvido', 'encerrado_tecnico', 'cancelado'].includes(k)
+    ['aberto', 'em_atendimento', 'aguardando_usuario', 'pausado', 'resolvido', 'encerrado_tecnico', 'cancelado'].includes(k)
   );
 
   return (
@@ -354,7 +384,10 @@ export default function TicketDetail() {
                   ticketOwnerEmail={ticket?.user_email}
                   disabled={!isActive}
                   hideMessages
-                  onMessageSent={() => queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] })}
+                  onMessageSent={() => {
+                    queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] });
+                    if (ticket?.status === 'pausado') handleResume();
+                  }}
                 />
               </Card>
             </TabsContent>
@@ -445,6 +478,29 @@ export default function TicketDetail() {
                   <SendHorizonal className="w-4 h-4 mr-2" />
                   Encaminhar para...
                 </Button>
+                {/* Pausar / Retomar */}
+                {isActive && ticket.status !== 'pausado' && (
+                  <Button
+                    variant="outline"
+                    className="w-full border-amber-300 text-amber-700 hover:bg-amber-50"
+                    size="sm"
+                    onClick={handlePause}
+                  >
+                    <Pause className="w-4 h-4 mr-2" />
+                    Pausar Chamado
+                  </Button>
+                )}
+                {ticket.status === 'pausado' && (
+                  <Button
+                    variant="outline"
+                    className="w-full border-green-300 text-green-700 hover:bg-green-50"
+                    size="sm"
+                    onClick={handleResume}
+                  >
+                    <Play className="w-4 h-4 mr-2" />
+                    Retomar Atendimento
+                  </Button>
+                )}
                 {/* Encerrar pelo técnico */}
                 {isActive && (
                   <Button

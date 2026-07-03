@@ -45,6 +45,7 @@
         "aberto",
         "em_atendimento",
         "aguardando_usuario",
+        "pausado",
         "resolvido",
         "encerrado",
         "encerrado_usuario",

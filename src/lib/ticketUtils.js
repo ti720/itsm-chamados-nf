@@ -25,6 +25,7 @@ export const statusLabels = {
   encerrado_usuario: 'Encerrado pelo Usuário',
   encerrado_tecnico: 'Encerrado pelo Técnico',
   cancelado: 'Cancelado',
+  pausado: 'Pausado',
   reaberto: 'Reaberto',
 };
 
@@ -43,12 +44,13 @@ export const statusColors = {
   encerrado: 'bg-gray-100 text-gray-600 border-gray-200',
   encerrado_usuario: 'bg-gray-100 text-gray-600 border-gray-200',
   encerrado_tecnico: 'bg-gray-100 text-gray-600 border-gray-200',
+  pausado: 'bg-amber-100 text-amber-700 border-amber-200',
   cancelado: 'bg-red-100 text-red-700 border-red-200',
   reaberto: 'bg-cyan-100 text-cyan-700 border-cyan-200',
 };
 
 // Statuses that are considered "active" (not closed)
-export const activeStatuses = ['aberto', 'em_atendimento', 'aguardando_usuario', 'reaberto'];
+export const activeStatuses = ['aberto', 'em_atendimento', 'aguardando_usuario', 'pausado', 'reaberto'];
 
 // Statuses that are considered "closed"
 export const closedStatuses = ['encerrado', 'encerrado_usuario', 'encerrado_tecnico', 'cancelado'];
