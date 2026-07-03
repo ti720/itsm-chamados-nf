@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Outlet, Link, useLocation, useOutletContext } from 'react-router-dom';
 import { Monitor, LayoutDashboard, Package, Wrench, ArrowRightLeft, BarChart2, FileText, Download, ShieldCheck, Menu, X, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,7 @@ const NAV_ITEMS = [
 export default function InventoryLayout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const context = useOutletContext();
 
   const isActive = (item) => {
     if (item.exact) return location.pathname === item.to;
@@ -79,7 +80,7 @@ export default function InventoryLayout() {
           </div>
         </header>
         <main className="flex-1 overflow-y-auto">
-          <Outlet />
+          <Outlet context={context} />
         </main>
       </div>
     </div>
