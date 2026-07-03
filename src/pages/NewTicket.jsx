@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { categoryLabels, priorityLabels, generateProtocol } from '@/lib/ticketUtils';
-import { PlusCircle, Paperclip, X, Image, Loader2 } from 'lucide-react';
+import { PlusCircle, Paperclip, X, Image, Loader2, CheckCircle2, Eye } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { useQuery } from '@tanstack/react-query';
 import { logAudit } from '@/lib/auditLog';
@@ -18,6 +18,7 @@ export default function NewTicket() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(null);
   const [attachments, setAttachments] = useState([]);
   const [form, setForm] = useState({
     title: '',
@@ -86,11 +87,47 @@ export default function NewTicket() {
       }
 
       toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
-      navigate(`/chamado/${ticket.id}`);
+      setSuccess(ticket);
     } finally {
       setLoading(false);
     }
   };
+
+  const resetForm = () => {
+    setSuccess(null);
+    setForm({ title: '', description: '', category: '', priority: 'media', sector: user?.sector || '' });
+    setAttachments([]);
+  };
+
+  if (success) {
+    return (
+      <div className="p-4 lg:p-8 max-w-2xl mx-auto">
+        <Card className="border-success/30">
+          <CardContent className="p-8 text-center">
+            <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-9 h-9 text-success" />
+            </div>
+            <h2 className="text-xl font-bold mb-1">Chamado aberto com sucesso!</h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Seu chamado foi registrado e a equipe de TI foi notificada.
+            </p>
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-muted mb-6">
+              <span className="text-sm text-muted-foreground">Protocolo:</span>
+              <span className="font-bold text-primary">#{success.protocol}</span>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Button onClick={() => navigate(`/chamado/${success.id}`)}>
+                <Eye className="w-4 h-4 mr-2" /> Ver Chamado
+              </Button>
+              <Button variant="outline" onClick={resetForm}>
+                <PlusCircle className="w-4 h-4 mr-2" /> Abrir Outro
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 lg:p-8 max-w-2xl mx-auto">
