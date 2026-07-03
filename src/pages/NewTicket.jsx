@@ -63,6 +63,14 @@ export default function NewTicket() {
       });
       await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${user?.full_name}` });
 
+      await base44.entities.TicketMessage.create({
+        ticket_id: ticket.id,
+        sender_name: 'Sistema',
+        sender_email: user?.email,
+        sender_role: 'system',
+        message: `✅ Chamado aberto por ${user?.full_name}.`,
+      });
+
       // Notify all technicians and managers by email
       const allUsers = await base44.entities.User.list();
       const techsAndManagers = allUsers.filter(u => u.role === 'technician' || u.role === 'manager');

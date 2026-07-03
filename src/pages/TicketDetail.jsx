@@ -136,7 +136,7 @@ export default function TicketDetail() {
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
       sender_name: 'Sistema',
-      sender_email: 'system',
+      sender_email: user?.email,
       sender_role: 'system',
       message: `🔴 Chamado ENCERRADO PELO USUÁRIO — ${user?.full_name} (${user?.email}) em ${format(new Date(now), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}${reason ? ` — Motivo: ${reason}` : ''}`,
     });
@@ -146,7 +146,7 @@ export default function TicketDetail() {
       await base44.entities.TicketMessage.create({
         ticket_id: ticketId,
         sender_name: 'Sistema',
-        sender_email: 'system',
+        sender_email: user?.email,
         sender_role: 'system',
         message: `📢 Notificação para ${ticket.technician_name}: O chamado foi encerrado pelo usuário.`,
       });
