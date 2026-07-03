@@ -52,8 +52,9 @@ export default function NewTicket() {
       return;
     }
     setLoading(true);
+    let ticket;
     try {
-      const ticket = await base44.entities.Ticket.create({
+      ticket = await base44.entities.Ticket.create({
         ...form,
         protocol: generateProtocol(),
         status: 'aberto',
@@ -62,21 +63,30 @@ export default function NewTicket() {
         sector: form.sector,
         attachments,
       });
-      await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${user?.full_name}` });
+    } catch (e) {
+      toast({ title: 'Erro ao abrir chamado', description: 'Tente novamente.', variant: 'destructive' });
+      setLoading(false);
+      return;
+    }
 
-      await base44.entities.TicketMessage.create({
-        ticket_id: ticket.id,
-        ticket_owner_email: user?.email,
-        sender_name: 'Sistema',
-        sender_email: user?.email,
-        sender_role: 'system',
-        message: `✅ Chamado aberto por ${user?.full_name}.`,
-      });
+    // Confirmação imediata — nada abaixo impede o aviso de sucesso
+    toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
+    setSuccess(ticket);
 
-      toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
-      setSuccess(ticket);
+    // Ações secundárias (auditoria, mensagem de sistema, notificações) — best-effort
+    (async () => {
+      try {
+        await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${user?.full_name}` });
+        await base44.entities.TicketMessage.create({
+          ticket_id: ticket.id,
+          ticket_owner_email: user?.email,
+          sender_name: 'Sistema',
+          sender_email: user?.email,
+          sender_role: 'system',
+          message: `✅ Chamado aberto por ${user?.full_name}.`,
+        });
+      } catch (e) {}
 
-      // Notificar técnicos e gestores por e-mail (best-effort, não bloqueia a confirmação)
       try {
         const allUsers = await base44.entities.User.list();
         const techsAndManagers = allUsers.filter(u => u.role === 'technician' || u.role === 'manager');
@@ -89,12 +99,10 @@ export default function NewTicket() {
             body: `Olá, ${tech.full_name}!\n\nUm novo chamado foi aberto e está aguardando atendimento.\n\n📌 Título: ${ticket.title}\n🔢 Protocolo: #${ticket.protocol}\n🏢 Setor: ${form.sector}\n🗂️ Categoria: ${categoryText}\n⚡ Prioridade: ${priorityText[form.priority] || form.priority}\n👤 Solicitante: ${user?.full_name} (${user?.email})\n\n📝 Descrição:\n${form.description}\n\nAcesse o sistema para assumir e atender este chamado.\n\nAtenciosamente,\nSistema de Suporte TI — NORTEFILM`,
           }).catch(() => {});
         }
-      } catch (e) {
-        // notificação opcional — falhas aqui não impedem a abertura
-      }
-    } finally {
-      setLoading(false);
-    }
+      } catch (e) {}
+    })();
+
+    setLoading(false);
   };
 
   const resetForm = () => {
