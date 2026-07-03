@@ -12,6 +12,8 @@ import { PlusCircle, Paperclip, X, Image, Loader2, CheckCircle2, Eye } from 'luc
 import { useToast } from '@/components/ui/use-toast';
 import { useQuery } from '@tanstack/react-query';
 import { logAudit } from '@/lib/auditLog';
+import AudioAttachInput from '@/components/tickets/AudioAttachInput';
+import AudioPlayer, { isAudioUrl } from '@/components/tickets/AudioPlayer';
 
 export default function NewTicket() {
   const { user } = useOutletContext();
@@ -20,6 +22,7 @@ export default function NewTicket() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(null);
   const [attachments, setAttachments] = useState([]);
+  const [audioAttachments, setAudioAttachments] = useState([]);
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -43,6 +46,14 @@ export default function NewTicket() {
 
   const removeAttachment = (index) => {
     setAttachments(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleAudioAttached = (url, transcription) => {
+    setAudioAttachments(prev => [...prev, { url, transcription }]);
+  };
+
+  const removeAudioAttachment = (index) => {
+    setAudioAttachments(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e) => {
@@ -85,6 +96,22 @@ export default function NewTicket() {
           sender_role: 'system',
           message: `✅ Chamado aberto por ${user?.full_name}.`,
         });
+        // Publica áudios gravados na abertura (player + transcrição na timeline)
+        for (const audio of audioAttachments) {
+          let msg = '🎙️ Mensagem de áudio (enviada na abertura)';
+          if (audio.transcription) {
+            msg += `\n\n📝 Transcrição automática:\n"${audio.transcription}"`;
+          }
+          await base44.entities.TicketMessage.create({
+            ticket_id: ticket.id,
+            ticket_owner_email: user?.email,
+            sender_name: user?.full_name,
+            sender_email: user?.email,
+            sender_role: 'user',
+            message: msg,
+            attachment_url: audio.url,
+          });
+        }
       } catch (e) {}
 
       try {
@@ -109,6 +136,7 @@ export default function NewTicket() {
     setSuccess(null);
     setForm({ title: '', description: '', category: '', priority: 'media', sector: user?.sector || '' });
     setAttachments([]);
+    setAudioAttachments([]);
   };
 
   if (success) {
@@ -223,6 +251,29 @@ export default function NewTicket() {
                   <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFileUpload} />
                 </label>
               </div>
+              {/* Gravação de áudio */}
+              <div className="mt-2">
+                <AudioAttachInput onAttached={handleAudioAttached} />
+              </div>
+              {audioAttachments.length > 0 && (
+                <div className="flex flex-col gap-2 mt-3">
+                  {audioAttachments.map((audio, i) => (
+                    <div key={i} className="relative flex items-center gap-3 p-2 rounded-lg border bg-muted/30">
+                      <AudioPlayer url={audio.url} />
+                      {audio.transcription && (
+                        <span className="text-xs text-muted-foreground italic truncate flex-1">📝 {audio.transcription}</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeAudioAttachment(i)}
+                        className="w-5 h-5 bg-destructive text-white rounded-full flex items-center justify-center flex-shrink-0"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               {attachments.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-3">
                   {attachments.map((url, i) => (
