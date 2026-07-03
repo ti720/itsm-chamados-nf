@@ -65,6 +65,7 @@ export default function NewTicket() {
 
       await base44.entities.TicketMessage.create({
         ticket_id: ticket.id,
+        ticket_owner_email: user?.email,
         sender_name: 'Sistema',
         sender_email: user?.email,
         sender_role: 'system',

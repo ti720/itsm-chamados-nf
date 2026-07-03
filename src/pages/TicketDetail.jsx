@@ -135,6 +135,7 @@ export default function TicketDetail() {
     // Audit log
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
+      ticket_owner_email: ticket?.user_email,
       sender_name: 'Sistema',
       sender_email: user?.email,
       sender_role: 'system',
@@ -145,6 +146,7 @@ export default function TicketDetail() {
     if (ticket?.technician_name) {
       await base44.entities.TicketMessage.create({
         ticket_id: ticketId,
+        ticket_owner_email: ticket?.user_email,
         sender_name: 'Sistema',
         sender_email: user?.email,
         sender_role: 'system',
