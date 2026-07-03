@@ -8,10 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AUDIT_RESULT_CONFIG } from '@/lib/inventoryUtils';
-import { ShieldCheck, PlusCircle, Check } from 'lucide-react';
+import { ShieldCheck, PlusCircle, Check, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/components/ui/use-toast';
+import AuditDashboard from '@/components/inventory/AuditDashboard';
 
 export default function AuditoryPage() {
   const { user } = useOutletContext();
@@ -19,6 +20,7 @@ export default function AuditoryPage() {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [selectedAudit, setSelectedAudit] = useState(null);
+  const [viewingAudit, setViewingAudit] = useState(null);
   const [newAudit, setNewAudit] = useState({ audit_name: '', sector: '', audit_date: new Date().toISOString().split('T')[0] });
 
   const { data: audits = [], isLoading } = useQuery({
@@ -153,8 +155,13 @@ export default function AuditoryPage() {
         </Card>
       )}
 
+      {/* Audit dashboard (clicado) */}
+      {viewingAudit && !creating && (
+        <AuditDashboard audit={viewingAudit} onBack={() => setViewingAudit(null)} />
+      )}
+
       {/* Audit history */}
-      {!creating && !selectedAudit && (
+      {!creating && !selectedAudit && !viewingAudit && (
         <Card>
           <CardContent className="p-0">
             {isLoading ? (
@@ -164,7 +171,11 @@ export default function AuditoryPage() {
             ) : (
               <div className="divide-y">
                 {audits.map(a => (
-                  <div key={a.id} className="px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <button
+                    key={a.id}
+                    onClick={() => setViewingAudit(a)}
+                    className="w-full text-left px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-muted/50 transition-colors cursor-pointer"
+                  >
                     <div>
                       <p className="font-semibold text-sm">{a.audit_name}</p>
                       <p className="text-xs text-muted-foreground">{a.sector} · {a.auditor_name} · {a.audit_date ? format(new Date(a.audit_date), 'dd/MM/yyyy', { locale: ptBR }) : '—'}</p>
@@ -178,10 +189,13 @@ export default function AuditoryPage() {
                         </div>
                       )}
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-full flex-shrink-0 ${a.status === 'finalizada' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
-                      {a.status === 'finalizada' ? '✅ Finalizada' : '⏳ Em Andamento'}
-                    </span>
-                  </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className={`text-xs px-2 py-1 rounded-full ${a.status === 'finalizada' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                        {a.status === 'finalizada' ? '✅ Finalizada' : '⏳ Em Andamento'}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    </div>
+                  </button>
                 ))}
               </div>
             )}
