@@ -6,6 +6,10 @@
       "type": "string",
       "description": "ID do chamado"
     },
+    "ticket_owner_email": {
+      "type": "string",
+      "description": "E-mail do dono do chamado (para liberar leitura)"
+    },
     "sender_name": {
       "type": "string",
       "description": "Nome do remetente"
@@ -58,13 +62,7 @@
     "read": {
       "$or": [
         {
-          "data.ticket_id": {
-            "$in": {
-              "collection": "Ticket",
-              "field": "id",
-              "query": {}
-            }
-          }
+          "data.ticket_owner_email": "{{user.email}}"
         },
         {
           "user_condition": {
