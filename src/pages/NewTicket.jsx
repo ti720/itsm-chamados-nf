@@ -80,7 +80,28 @@ export default function NewTicket() {
       return;
     }
 
-    // Confirmação imediata — nada abaixo impede o aviso de sucesso
+    // Publica áudios gravados na abertura como mensagens — fluxo principal (garante presença na timeline)
+    for (const audio of audioAttachments) {
+      try {
+        let msg = '🎙️ Mensagem de áudio (enviada na abertura)';
+        if (audio.transcription) {
+          msg += `\n\n📝 Transcrição automática:\n${audio.transcription}`;
+        }
+        await base44.entities.TicketMessage.create({
+          ticket_id: ticket.id,
+          ticket_owner_email: user?.email,
+          sender_name: user?.full_name,
+          sender_email: user?.email,
+          sender_role: 'user',
+          message: msg,
+          attachment_url: audio.url,
+        });
+      } catch (e) {
+        console.error('Erro ao publicar áudio no chamado:', e);
+      }
+    }
+
+    // Confirmação — áudios já publicados
     toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
     setSuccess(ticket);
 
@@ -100,27 +121,6 @@ export default function NewTicket() {
           message: `✅ Chamado aberto por ${user?.full_name}.`,
         });
       } catch (e) {}
-
-      // Publica áudios gravados na abertura — bloco independente (não bloqueado por auditoria)
-      for (const audio of audioAttachments) {
-        try {
-          let msg = '🎙️ Mensagem de áudio (enviada na abertura)';
-          if (audio.transcription) {
-            msg += `\n\n📝 Transcrição automática:\n${audio.transcription}`;
-          }
-          await base44.entities.TicketMessage.create({
-            ticket_id: ticket.id,
-            ticket_owner_email: user?.email,
-            sender_name: user?.full_name,
-            sender_email: user?.email,
-            sender_role: 'user',
-            message: msg,
-            attachment_url: audio.url,
-          });
-        } catch (e) {
-          console.error('Erro ao publicar áudio no chamado:', e);
-        }
-      }
 
       try {
         const allUsers = await base44.entities.User.list();

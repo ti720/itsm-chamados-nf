@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { Mic, Square, Trash2, Loader2, Play, Pause, X, Plus } from 'lucide-react';
+import { Mic, Square, Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMediaRecorder, formatTime, uploadAndTranscribe } from '@/hooks/useMediaRecorder';
 
 export default function AudioAttachInput({ onAttached }) {
-  const [playing, setPlaying] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const { recording, elapsed, audioUrl, audioBlob, audioMime, error, start, stop, cancel, discard } = useMediaRecorder();
   const { toast } = useToast();
+  const onAttachedRef = useRef(onAttached);
+  onAttachedRef.current = onAttached;
 
   const handleStart = async () => {
     const res = await start();
@@ -18,32 +19,35 @@ export default function AudioAttachInput({ onAttached }) {
     }
   };
 
-  const togglePlay = (e) => {
-    const audio = e.currentTarget.parentElement.querySelector('audio');
-    if (!audio) return;
-    if (audio.paused) { audio.play(); setPlaying(true); } else { audio.pause(); setPlaying(false); }
-  };
-
-  const attachAudio = async () => {
-    if (!audioBlob) return;
-    setAttaching(true);
-    try {
-      const { file_url, transcription } = await uploadAndTranscribe(audioBlob, audioMime);
-      onAttached?.(file_url, transcription?.trim() || '');
-      discard();
-      toast({
-        title: 'Áudio anexado',
-        description: transcription?.trim()
-          ? 'Transcrição gerada e incluída no chamado.'
-          : 'Áudio anexado. A transcrição será incluída se disponível.',
-      });
-    } catch (err) {
-      console.error('Erro ao anexar áudio:', err);
-      toast({ title: 'Erro ao anexar áudio', description: 'Tente novamente.', variant: 'destructive' });
-    } finally {
-      setAttaching(false);
-    }
-  };
+  // Auto-anexa (upload + transcrição) assim que a gravação para — sem botão extra
+  useEffect(() => {
+    if (!audioUrl || !audioBlob) return;
+    let cancelled = false;
+    (async () => {
+      setAttaching(true);
+      try {
+        const { file_url, transcription } = await uploadAndTranscribe(audioBlob, audioMime);
+        if (cancelled) return;
+        onAttachedRef.current?.(file_url, transcription?.trim() || '');
+        discard();
+        toast({
+          title: 'Áudio anexado',
+          description: transcription?.trim()
+            ? 'Transcrição gerada e incluída no chamado.'
+            : 'Áudio anexado. A transcrição será incluída se disponível.',
+        });
+      } catch (err) {
+        console.error('Erro ao anexar áudio:', err);
+        if (!cancelled) {
+          toast({ title: 'Erro ao anexar áudio', description: 'Tente gravar novamente.', variant: 'destructive' });
+          discard();
+        }
+      } finally {
+        if (!cancelled) setAttaching(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [audioUrl]);
 
   if (recording) {
     return (
@@ -55,40 +59,25 @@ export default function AudioAttachInput({ onAttached }) {
         <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-100 h-8 px-2" onClick={cancel} title="Cancelar">
           <X className="w-4 h-4" />
         </Button>
-        <Button size="sm" className="bg-red-600 hover:bg-red-700 h-8 px-3" onClick={stop} title="Parar gravação">
-          <Square className="w-3.5 h-3.5 mr-1" /> Parar
+        <Button size="sm" className="bg-red-600 hover:bg-red-700 h-8 px-3" onClick={stop} title="Parar e anexar">
+          <Square className="w-3.5 h-3.5 mr-1" /> Parar e Anexar
         </Button>
       </div>
     );
   }
 
-  if (audioUrl) {
+  if (attaching) {
     return (
-      <div className="w-full flex flex-col gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
-        <div className="flex items-center gap-2">
-          <Button size="icon" variant="outline" className="h-8 w-8 rounded-full border-amber-300 text-amber-700 hover:bg-amber-100" onClick={togglePlay}>
-            {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-          </Button>
-          <div className="flex-1">
-            <audio src={audioUrl} controls className="w-full h-8" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
-          </div>
-          <span className="text-xs text-amber-700 font-medium">{formatTime(elapsed)}</span>
-        </div>
-        <div className="flex items-center gap-2 justify-end">
-          <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50 h-8" onClick={discard} disabled={attaching}>
-            <Trash2 className="w-3.5 h-3.5 mr-1" /> Excluir
-          </Button>
-          <Button size="sm" className="bg-primary hover:bg-primary/90 h-8" onClick={attachAudio} disabled={attaching}>
-            {attaching ? (<><Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> Anexando…</>) : (<><Plus className="w-3.5 h-3.5 mr-1" /> Anexar áudio</>)}
-          </Button>
-        </div>
+      <div className="w-full flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
+        <Loader2 className="w-4 h-4 animate-spin text-amber-600 flex-shrink-0" />
+        <span className="text-sm text-amber-700">Processando áudio (upload + transcrição)…</span>
       </div>
     );
   }
 
   return (
     <>
-      {error && <div className="w-full text-xs text-red-600 px-1">{error}</div>}
+      {error && <div className="w-full text-xs text-red-600 px-1 mb-1">{error}</div>}
       <button
         type="button"
         onClick={handleStart}
