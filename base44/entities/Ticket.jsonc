@@ -102,7 +102,6 @@
   },
   "required": [
     "title",
-    "description",
     "category",
     "priority"
   ],

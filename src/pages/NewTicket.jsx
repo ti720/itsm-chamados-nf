@@ -58,7 +58,7 @@ export default function NewTicket() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title || !form.description || !form.category || !form.sector) {
+    if (!form.title || !form.category || !form.sector) {
       toast({ title: 'Preencha todos os campos obrigatórios', variant: 'destructive' });
       return;
     }
@@ -194,7 +194,7 @@ export default function NewTicket() {
             </div>
 
             <div>
-              <Label htmlFor="description">Descrição *</Label>
+              <Label htmlFor="description">Descrição</Label>
               <Textarea
                 id="description"
                 placeholder="Detalhe o problema encontrado..."
