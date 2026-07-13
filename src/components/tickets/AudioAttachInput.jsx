@@ -31,7 +31,12 @@ export default function AudioAttachInput({ onAttached }) {
       const { file_url, transcription } = await uploadAndTranscribe(audioBlob, audioMime);
       onAttached?.(file_url, transcription?.trim() || '');
       discard();
-      toast({ title: 'Áudio anexado' });
+      toast({
+        title: 'Áudio anexado',
+        description: transcription?.trim()
+          ? 'Transcrição gerada e incluída no chamado.'
+          : 'Áudio anexado. A transcrição será incluída se disponível.',
+      });
     } catch (err) {
       console.error('Erro ao anexar áudio:', err);
       toast({ title: 'Erro ao anexar áudio', description: 'Tente novamente.', variant: 'destructive' });

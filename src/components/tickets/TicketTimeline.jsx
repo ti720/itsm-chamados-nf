@@ -109,14 +109,15 @@ export default function TicketTimeline({ messages, currentUserEmail }) {
                     </span>
                   </div>
                 )}
-                {msg.attachment_url && isAudioUrl(msg.attachment_url) ? (
+                {msg.attachment_url && (isAudioUrl(msg.attachment_url) || (msg.message && msg.message.includes('🎙️'))) ? (
                   <>
                     <AudioPlayer url={msg.attachment_url} />
                     {(() => {
-                      const parts = msg.message.split('\n');
+                      const parts = (msg.message || '').split('\n');
                       const transIdx = parts.findIndex((p) => p.includes('Transcrição'));
                       if (transIdx === -1) return null;
-                      const transcription = parts.slice(transIdx).join('\n').replace(/^📝\s*Transcrição automática:\s*/i, '');
+                      const transcription = parts.slice(transIdx + 1).join('\n').trim().replace(/^[""]|[""]$/g, '');
+                      if (!transcription) return null;
                       return (
                         <p className="leading-relaxed whitespace-pre-wrap text-xs mt-1.5 opacity-90">
                           <span className="font-medium">📝 Transcrição:</span> {transcription}

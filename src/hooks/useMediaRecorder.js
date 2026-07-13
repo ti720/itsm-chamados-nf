@@ -130,7 +130,7 @@ export async function uploadAndTranscribe(blob, mime) {
   let transcription = '';
   try {
     const result = await base44.integrations.Core.TranscribeAudio({ audio_url: file_url });
-    transcription = typeof result === 'string' ? result : result?.text || '';
+    transcription = typeof result === 'string' ? result : (result?.text || result?.transcription || result?.output || '');
   } catch (e) {
     console.warn('Transcrição falhou:', e);
   }

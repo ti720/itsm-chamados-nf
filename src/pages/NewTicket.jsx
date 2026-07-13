@@ -88,6 +88,9 @@ export default function NewTicket() {
     (async () => {
       try {
         await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${user?.full_name}` });
+      } catch (e) {}
+
+      try {
         await base44.entities.TicketMessage.create({
           ticket_id: ticket.id,
           ticket_owner_email: user?.email,
@@ -96,11 +99,14 @@ export default function NewTicket() {
           sender_role: 'system',
           message: `✅ Chamado aberto por ${user?.full_name}.`,
         });
-        // Publica áudios gravados na abertura (player + transcrição na timeline)
-        for (const audio of audioAttachments) {
+      } catch (e) {}
+
+      // Publica áudios gravados na abertura — bloco independente (não bloqueado por auditoria)
+      for (const audio of audioAttachments) {
+        try {
           let msg = '🎙️ Mensagem de áudio (enviada na abertura)';
           if (audio.transcription) {
-            msg += `\n\n📝 Transcrição automática:\n"${audio.transcription}"`;
+            msg += `\n\n📝 Transcrição automática:\n${audio.transcription}`;
           }
           await base44.entities.TicketMessage.create({
             ticket_id: ticket.id,
@@ -111,8 +117,10 @@ export default function NewTicket() {
             message: msg,
             attachment_url: audio.url,
           });
+        } catch (e) {
+          console.error('Erro ao publicar áudio no chamado:', e);
         }
-      } catch (e) {}
+      }
 
       try {
         const allUsers = await base44.entities.User.list();
