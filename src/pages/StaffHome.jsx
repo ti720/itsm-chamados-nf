@@ -33,7 +33,7 @@ export default function StaffHome({ user }) {
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-1">
             <Headphones className="w-5 h-5" />
-            <span className="text-sm font-medium opacity-80">Suporte TI NORTEFILM</span>
+            <span className="text-sm font-medium opacity-80">ITSM - NorteFilm Indústrias</span>
           </div>
           <h1 className="text-xl lg:text-2xl font-bold mb-2">
             Olá, {user?.full_name?.split(' ')[0] || 'Usuário'}!

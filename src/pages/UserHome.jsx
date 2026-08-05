@@ -27,7 +27,7 @@ export default function UserHome({ user }) {
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2 opacity-80">
             <Headphones className="w-4 h-4" />
-            <span className="text-xs font-medium">Suporte TI NORTEFILM</span>
+            <span className="text-xs font-medium">ITSM - NorteFilm Indústrias</span>
           </div>
           <button onClick={() => base44.auth.logout()} className="opacity-70 hover:opacity-100 transition-opacity">
             <LogOut className="w-4 h-4" />
