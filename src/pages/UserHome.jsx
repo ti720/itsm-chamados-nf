@@ -132,7 +132,7 @@ export default function UserHome({ user }) {
 
       {/* Créditos do desenvolvedor */}
       <div className="text-center py-6 mt-4">
-        <p className="text-sm font-bold text-primary">🚀 Desenvolvido por Daniel Sátiro</p>
+        <p className="text-xl font-extrabold text-primary tracking-wide">🚀 Desenvolvido por Daniel Sátiro</p>
       </div>
     </div>
   );
