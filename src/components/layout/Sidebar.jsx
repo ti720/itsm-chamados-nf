@@ -56,8 +56,8 @@ export default function Sidebar({ user, onClose }) {
               <Headphones className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h1 className="font-bold text-sm text-sidebar-primary-foreground leading-tight">Suporte TI</h1>
-              <p className="text-[10px] text-sidebar-foreground/60 font-medium tracking-wider uppercase">Nortefilm</p>
+              <h1 className="font-bold text-sm text-sidebar-primary-foreground leading-tight">ITSM</h1>
+              <p className="text-[10px] text-sidebar-foreground/60 font-medium tracking-wider uppercase">NorteFilm Indústrias</p>
             </div>
           </div>
           <Button variant="ghost" size="icon" className="lg:hidden text-sidebar-foreground" onClick={onClose}>
