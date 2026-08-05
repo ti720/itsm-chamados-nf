@@ -107,6 +107,11 @@ export default function StaffHome({ user }) {
           </div>
         )}
       </div>
+
+      {/* Créditos do desenvolvedor */}
+      <div className="text-center py-6">
+        <p className="text-sm font-bold text-primary">🚀 Desenvolvido por Daniel Sátiro</p>
+      </div>
     </div>
   );
 }
