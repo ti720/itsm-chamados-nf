@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { categoryLabels, priorityLabels, statusLabels } from '@/lib/ticketUtils';
-import { FileText, Download } from 'lucide-react';
-import { format, subDays, startOfWeek, startOfMonth, isAfter } from 'date-fns';
+import { manausDateOnly } from '@/lib/timeService';
+import { FileText, Download, Calendar } from 'lucide-react';
+import { format, subDays, startOfWeek, startOfMonth, isAfter, isSameDay, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 function generateReport(tickets, ratings) {
@@ -97,6 +98,7 @@ function DataTable({ title, data, labelMap }) {
 
 export default function Reports() {
   const [period, setPeriod] = useState('diario');
+  const [specificDate, setSpecificDate] = useState(manausDateOnly());
   const { data: allTickets = [] } = useQuery({
     queryKey: ['report-tickets'],
     queryFn: () => base44.entities.Ticket.list('-created_date', 1000),
@@ -107,17 +109,26 @@ export default function Reports() {
   });
 
   const now = new Date();
-  const cutoff = period === 'diario' ? subDays(now, 1)
-    : period === 'semanal' ? startOfWeek(now, { locale: ptBR })
-    : startOfMonth(now);
+  let filtered, filteredRatings;
 
-  const filtered = allTickets.filter(t => isAfter(new Date(t.created_date), cutoff));
-  const filteredRatings = allRatings.filter(r => isAfter(new Date(r.created_date), cutoff));
+  if (period === 'especifico' && specificDate) {
+    // Filtra pelo dia exato no fuso GMT-4 (America/Manaus)
+    const target = parseISO(specificDate);
+    filtered = allTickets.filter(t => isSameDay(new Date(t.created_date), target));
+    filteredRatings = allRatings.filter(r => isSameDay(new Date(r.created_date), target));
+  } else {
+    const cutoff = period === 'diario' ? subDays(now, 1)
+      : period === 'semanal' ? startOfWeek(now, { locale: ptBR })
+      : startOfMonth(now);
+    filtered = allTickets.filter(t => isAfter(new Date(t.created_date), cutoff));
+    filteredRatings = allRatings.filter(r => isAfter(new Date(r.created_date), cutoff));
+  }
+
   const report = useMemo(() => generateReport(filtered, filteredRatings), [filtered, filteredRatings]);
 
   const handleExport = () => {
     const lines = [
-      `Relatório ${period === 'diario' ? 'Diário' : period === 'semanal' ? 'Semanal' : 'Mensal'} - ${format(now, 'dd/MM/yyyy')}`,
+      `Relatório ${period === 'diario' ? 'Diário' : period === 'semanal' ? 'Semanal' : period === 'mensal' ? 'Mensal' : `Dia ${format(parseISO(specificDate), 'dd/MM/yyyy')}`} - Gerado em ${format(now, 'dd/MM/yyyy')}`,
       `Total de chamados: ${report.total}`,
       `Pendentes: ${report.pendingCount}`,
       `Críticos: ${report.criticalCount}`,
@@ -159,7 +170,21 @@ export default function Reports() {
           <TabsTrigger value="diario">Diário</TabsTrigger>
           <TabsTrigger value="semanal">Semanal</TabsTrigger>
           <TabsTrigger value="mensal">Mensal</TabsTrigger>
+          <TabsTrigger value="especifico">Específico</TabsTrigger>
         </TabsList>
+        {period === 'especifico' && (
+          <div className="mt-4 flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">Data:</span>
+            <input
+              type="date"
+              value={specificDate}
+              max={manausDateOnly()}
+              onChange={(e) => setSpecificDate(e.target.value)}
+              className="h-9 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+            />
+          </div>
+        )}
         <TabsContent value={period} className="mt-4">
           <ReportTable report={report} />
         </TabsContent>
