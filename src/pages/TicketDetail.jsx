@@ -17,6 +17,7 @@ import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, Rotat
 import { logAudit } from '@/lib/auditLog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { nowManausISO, formatManausDateTime } from '@/lib/timeService';
 import { useToast } from '@/components/ui/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -99,8 +100,8 @@ export default function TicketDetail() {
 
   const handleStatusChange = async (newStatus) => {
     const data = { status: newStatus };
-    if (newStatus === 'resolvido') data.resolved_at = new Date().toISOString();
-    if (closedStatuses.includes(newStatus)) data.closed_at = new Date().toISOString();
+    if (newStatus === 'resolvido') data.resolved_at = nowManausISO();
+    if (closedStatuses.includes(newStatus)) data.closed_at = nowManausISO();
     updateMutation.mutate(data);
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
@@ -117,7 +118,7 @@ export default function TicketDetail() {
   // Helper: send closure email to requester
   const sendClosureEmail = async (ticketData, closedByLabel, reason = null) => {
     if (!ticketData?.user_email) return;
-    const dateFormatted = format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
+    const dateFormatted = formatManausDateTime();
     const subject = `✅ Chamado #${ticketData.protocol} encerrado — ${ticketData.title}`;
     const body = `Olá, ${ticketData.user_name}!\n\nSeu chamado foi encerrado.\n\n📌 Título: ${ticketData.title}\n🔢 Protocolo: #${ticketData.protocol}\n📋 Status: Encerrado\n👤 Encerrado por: ${closedByLabel}\n📅 Data: ${dateFormatted}${reason ? `\n📝 Motivo: ${reason}` : ''}${ticketData.technician_name ? `\n🔧 Técnico responsável: ${ticketData.technician_name}` : ''}\n\nCaso precise de mais suporte, abra um novo chamado.\n\nAtenciosamente,\nEquipe de Suporte TI — NORTEFILM`;
     await base44.integrations.Core.SendEmail({ to: ticketData.user_email, subject, body }).catch(() => {});
@@ -126,7 +127,7 @@ export default function TicketDetail() {
   // User closes their own ticket
   const handleCloseTicket = async ({ reason, rating: r, comment }) => {
     setCloseLoading(true);
-    const now = new Date().toISOString();
+    const now = nowManausISO();
 
     // Update ticket status
     await base44.entities.Ticket.update(ticketId, {
@@ -143,7 +144,7 @@ export default function TicketDetail() {
       sender_name: 'Sistema',
       sender_email: user?.email,
       sender_role: 'system',
-      message: `🔴 Chamado ENCERRADO PELO USUÁRIO — ${user?.full_name} (${user?.email}) em ${format(new Date(now), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}${reason ? ` — Motivo: ${reason}` : ''}`,
+      message: `🔴 Chamado ENCERRADO PELO USUÁRIO — ${user?.full_name} (${user?.email}) em ${formatManausDateTime(now)}${reason ? ` — Motivo: ${reason}` : ''}`,
     });
 
     // Notify technician if assigned
@@ -192,7 +193,7 @@ export default function TicketDetail() {
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
-      message: `🔄 Chamado REABERTO por ${user?.full_name} (${user?.role}) em ${format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`,
+      message: `🔄 Chamado REABERTO por ${user?.full_name} (${user?.role}) em ${formatManausDateTime()}`,
     });
     await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'reaberto', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'reaberto', technician_name: ticket?.technician_name });
     toast({ title: 'Chamado reaberto!' });
@@ -200,7 +201,7 @@ export default function TicketDetail() {
 
   // Tech/Manager closes ticket directly
   const handleTechClose = async () => {
-    const now = new Date().toISOString();
+    const now = nowManausISO();
     await base44.entities.Ticket.update(ticketId, {
       status: 'encerrado_tecnico',
       closed_at: now,
@@ -213,7 +214,7 @@ export default function TicketDetail() {
       sender_name: 'Sistema',
       sender_email: 'system',
       sender_role: 'system',
-      message: `🔴 Chamado ENCERRADO pelo técnico ${user?.full_name} em ${format(new Date(now), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`,
+      message: `🔴 Chamado ENCERRADO pelo técnico ${user?.full_name} em ${formatManausDateTime(now)}`,
     });
     // Send closure email to requester
     await sendClosureEmail(ticket, user?.full_name + ' (técnico)');

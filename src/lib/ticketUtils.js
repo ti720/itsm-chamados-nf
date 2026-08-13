@@ -55,11 +55,14 @@ export const activeStatuses = ['aberto', 'em_atendimento', 'aguardando_usuario',
 // Statuses that are considered "closed"
 export const closedStatuses = ['encerrado', 'encerrado_usuario', 'encerrado_tecnico', 'cancelado'];
 
+import { manausDateOnly } from './timeService';
+
 export function generateProtocol() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+  // Data no fuso GMT-4 (America/Manaus), independente do dispositivo
+  const dateStr = manausDateOnly(); // YYYY-MM-DD
+  const y = dateStr.slice(0, 4);
+  const m = dateStr.slice(5, 7);
+  const d = dateStr.slice(8, 10);
   const r = String(Math.floor(Math.random() * 9999)).padStart(4, '0');
   return `TI${y}${m}${d}${r}`;
 }

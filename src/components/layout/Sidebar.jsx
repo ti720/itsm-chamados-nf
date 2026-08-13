@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { cn } from '@/lib/utils';
 import { roleLabels } from '@/lib/rbac';
+import SystemClock from './SystemClock';
 
 const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText, CalendarDays, ShieldCheck, Package };
 
@@ -64,6 +65,11 @@ export default function Sidebar({ user, onClose }) {
             <X className="w-5 h-5" />
           </Button>
         </div>
+      </div>
+
+      {/* Relógio do sistema (NTP · GMT-4) */}
+      <div className="px-3 pb-2">
+        <SystemClock />
       </div>
 
       {/* Navigation */}

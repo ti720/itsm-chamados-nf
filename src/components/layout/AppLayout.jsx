@@ -4,7 +4,9 @@ import { Menu, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
+import { syncTime } from '@/lib/timeService';
 import Sidebar from './Sidebar';
+import SystemClock from './SystemClock';
 import RouteGuard from './RouteGuard';
 import ChatNotificationPopup from '@/components/tickets/ChatNotificationPopup';
 
@@ -17,6 +19,13 @@ export default function AppLayout() {
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
+
+  // Sincroniza relógio com servidor NTP oficial ao iniciar o app
+  useEffect(() => {
+    syncTime();
+    const interval = setInterval(() => syncTime(), 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const role = user?.role || 'user';
   // Users with role 'user' get a bottom-nav mobile layout (no sidebar on mobile needed)
@@ -48,7 +57,10 @@ export default function AppLayout() {
               <Menu className="w-5 h-5" />
             </Button>
           )}
-          <span className="font-semibold text-sm flex-1">Suporte TI NORTEFILM</span>
+          <span className="font-semibold text-sm flex-1">ITSM - NorteFilm Indústrias</span>
+          <div className="hidden sm:block">
+            <SystemClock variant="compact" />
+          </div>
           {!isRegularUser && (
             <Button variant="ghost" size="icon" onClick={() => base44.auth.logout()} title="Sair">
               <LogOut className="w-4 h-4 text-muted-foreground" />
