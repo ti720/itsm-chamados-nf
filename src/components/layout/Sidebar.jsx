@@ -29,8 +29,6 @@ const navByRole = {
     { path: '/sala-reuniao/admin', label: 'Painel Sala', icon: 'BarChart3' },
     { path: '/usuarios', label: 'Usuários', icon: 'Users' },
     { path: '/setores', label: 'Setores', icon: 'Building2' },
-    { path: '/auditoria', label: 'Auditoria', icon: 'ShieldCheck' },
-    { path: '/inventario', label: 'Inventário TI', icon: 'Package' },
   ],
   technician: [
     { path: '/', label: 'Início', icon: 'Home' },
@@ -38,7 +36,6 @@ const navByRole = {
     { path: '/chamados', label: 'Chamados', icon: 'List' },
     { path: '/relatorios', label: 'Relatórios', icon: 'FileText' },
     { path: '/sala-reuniao', label: 'Sala de Reunião', icon: 'CalendarDays' },
-    { path: '/inventario', label: 'Inventário TI', icon: 'Package' },
   ],
 };
 
