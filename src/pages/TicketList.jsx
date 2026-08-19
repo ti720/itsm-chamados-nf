@@ -6,11 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TicketCard from '@/components/tickets/TicketCard';
 import { categoryLabels, statusLabels, priorityLabels } from '@/lib/ticketUtils';
-import { Search, Filter } from 'lucide-react';
+import { Search, Filter, User } from 'lucide-react';
 
 export default function TicketList() {
   const { user } = useOutletContext();
   const [search, setSearch] = useState('');
+  const [requesterFilter, setRequesterFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -27,6 +28,10 @@ export default function TicketList() {
 
   const filtered = tickets.filter(t => {
     if (search && !t.title?.toLowerCase().includes(search.toLowerCase()) && !t.protocol?.includes(search)) return false;
+    if (requesterFilter) {
+      const q = requesterFilter.toLowerCase();
+      if (!t.user_name?.toLowerCase().includes(q) && !t.user_email?.toLowerCase().includes(q)) return false;
+    }
     if (statusFilter !== 'all' && t.status !== statusFilter) return false;
     if (categoryFilter !== 'all' && t.category !== categoryFilter) return false;
     if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
@@ -46,6 +51,12 @@ export default function TicketList() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Buscar por título ou protocolo..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
+        {!isUser && (
+          <div className="relative flex-1">
+            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Buscar por solicitante (nome ou e-mail)..." className="pl-9" value={requesterFilter} onChange={e => setRequesterFilter(e.target.value)} />
+          </div>
+        )}
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-full sm:w-40"><SelectValue placeholder="Status" /></SelectTrigger>
           <SelectContent>
