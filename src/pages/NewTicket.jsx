@@ -123,18 +123,20 @@ export default function NewTicket() {
       } catch (e) {}
 
       try {
-        const allUsers = await base44.entities.User.list();
-        const techsAndManagers = allUsers.filter(u => u.role === 'technician' || u.role === 'manager');
-        const priorityText = { baixa: 'Baixa', media: 'Média', alta: 'Alta', critica: '🚨 Crítica' };
-        const categoryText = categoryLabels[form.category] || form.category;
-        for (const tech of techsAndManagers) {
-          base44.integrations.Core.SendEmail({
-            to: tech.email,
-            subject: `🔔 Novo chamado aberto — ${ticket.title} [${priorityText[form.priority] || form.priority}]`,
-            body: `Olá, ${tech.full_name}!\n\nUm novo chamado foi aberto e está aguardando atendimento.\n\n📌 Título: ${ticket.title}\n🔢 Protocolo: #${ticket.protocol}\n🏢 Setor: ${form.sector}\n🗂️ Categoria: ${categoryText}\n⚡ Prioridade: ${priorityText[form.priority] || form.priority}\n👤 Solicitante: ${user?.full_name} (${user?.email})\n\n📝 Descrição:\n${form.description}\n\nAcesse o sistema para assumir e atender este chamado.\n\nAtenciosamente,\nSistema de Suporte TI — NORTEFILM`,
-          }).catch(() => {});
-        }
-      } catch (e) {}
+        await base44.functions.invoke('notifyTicketCreated', {
+          ticketId: ticket.id,
+          title: ticket.title,
+          protocol: ticket.protocol,
+          sector: form.sector,
+          category: form.category,
+          priority: form.priority,
+          description: form.description,
+          userName: user?.full_name || 'Usuário',
+          userEmail: user?.email,
+        });
+      } catch (e) {
+        console.error('Erro ao notificar equipe:', e);
+      }
     })();
 
     setLoading(false);
