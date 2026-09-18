@@ -58,14 +58,14 @@ export default function ManagerDashboard() {
       <h1 className="text-xl font-bold">Dashboard Gerencial</h1>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Total" value={total} icon={TicketCheck} color="bg-primary" />
-        <StatCard title="Abertos" value={open} icon={Clock} color="bg-blue-500" />
-        <StatCard title="Em Atendimento" value={inProgress} icon={Headphones} color="bg-purple-500" />
-        <StatCard title="Encerrados" value={closed} icon={CheckCircle2} color="bg-green-500" />
-        <StatCard title="Críticos" value={critical} icon={AlertTriangle} color="bg-red-500" />
-        <StatCard title="Tempo Médio (h)" value={avgTime} icon={Timer} color="bg-orange-500" />
-        <StatCard title="Satisfação" value={avgRating} icon={Star} color="bg-yellow-500" subtitle={`${ratings.length} avaliações`} />
-        <StatCard title="Técnicos Ativos" value={techData.length} icon={Users} color="bg-indigo-500" />
+        <StatCard title="Total" value={total} icon={TicketCheck} color="bg-primary" to="/chamados" />
+        <StatCard title="Abertos" value={open} icon={Clock} color="bg-blue-500" to="/chamados?status=aberto" />
+        <StatCard title="Em Atendimento" value={inProgress} icon={Headphones} color="bg-purple-500" to="/chamados?status=em_atendimento" />
+        <StatCard title="Encerrados" value={closed} icon={CheckCircle2} color="bg-green-500" to="/chamados?status=encerrado" />
+        <StatCard title="Críticos" value={critical} icon={AlertTriangle} color="bg-red-500" to="/chamados?priority=critica" />
+        <StatCard title="Tempo Médio (h)" value={avgTime} icon={Timer} color="bg-orange-500" to="/relatorios" />
+        <StatCard title="Satisfação" value={avgRating} icon={Star} color="bg-yellow-500" subtitle={`${ratings.length} avaliações`} to="/relatorios" />
+        <StatCard title="Técnicos Ativos" value={techData.length} icon={Users} color="bg-indigo-500" to="/usuarios" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

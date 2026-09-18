@@ -32,10 +32,10 @@ export default function TechPanel() {
       <h1 className="text-xl font-bold">Painel do Técnico</h1>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Fila de Espera" value={queue.length} icon={Inbox} color="bg-blue-500" />
-        <StatCard title="Meus Ativos" value={myActive.length} icon={Clock} color="bg-purple-500" />
-        <StatCard title="Resolvidos" value={myResolved.length} icon={CheckCircle2} color="bg-green-500" />
-        <StatCard title="Críticos na Fila" value={queue.filter(t => t.priority === 'critica').length} icon={AlertTriangle} color="bg-red-500" />
+        <StatCard title="Fila de Espera" value={queue.length} icon={Inbox} color="bg-blue-500" to="/chamados?status=aberto" />
+        <StatCard title="Meus Ativos" value={myActive.length} icon={Clock} color="bg-purple-500" to="/chamados" />
+        <StatCard title="Resolvidos" value={myResolved.length} icon={CheckCircle2} color="bg-green-500" to="/chamados?status=resolvido" />
+        <StatCard title="Críticos na Fila" value={queue.filter(t => t.priority === 'critica').length} icon={AlertTriangle} color="bg-red-500" to="/chamados?priority=critica" />
         {staleCount > 0 && (
           <div className="col-span-2 lg:col-span-4 flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-800 rounded-lg px-4 py-2.5 text-sm font-medium">
             <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
