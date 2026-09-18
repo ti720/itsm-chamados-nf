@@ -10,11 +10,12 @@ import { Search, Filter, User } from 'lucide-react';
 
 export default function TicketList() {
   const { user } = useOutletContext();
+  const urlParams = new URLSearchParams(window.location.search);
   const [search, setSearch] = useState('');
   const [requesterFilter, setRequesterFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(urlParams.get('status') || 'all');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState(urlParams.get('priority') || 'all');
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['tickets-list', user?.email, user?.role],

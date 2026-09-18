@@ -76,10 +76,10 @@ export default function StaffHome({ user }) {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Abertos" value={open} icon={Clock} color="bg-blue-500" />
-        <StatCard title="Em Atendimento" value={inProgress} icon={Headphones} color="bg-purple-500" />
-        <StatCard title="Resolvidos" value={resolved} icon={CheckCircle2} color="bg-green-500" />
-        <StatCard title="Críticos" value={critical} icon={AlertTriangle} color="bg-red-500" />
+        <StatCard title="Abertos" value={open} icon={Clock} color="bg-blue-500" to="/chamados?status=aberto" />
+        <StatCard title="Em Atendimento" value={inProgress} icon={Headphones} color="bg-purple-500" to="/chamados?status=em_atendimento" />
+        <StatCard title="Resolvidos" value={resolved} icon={CheckCircle2} color="bg-green-500" to="/chamados?status=resolvido" />
+        <StatCard title="Críticos" value={critical} icon={AlertTriangle} color="bg-red-500" to="/chamados?priority=critica" />
       </div>
 
       {/* Recent tickets */}
