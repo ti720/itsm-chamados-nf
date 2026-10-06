@@ -201,6 +201,18 @@ export default function TicketDetail() {
 
   // Tech/Manager closes ticket directly
   const handleTechClose = async () => {
+    // 1. Envia a mensagem de notificação ao solicitante (deve ser registrada com sucesso antes do encerramento)
+    await base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      ticket_owner_email: ticket?.user_email,
+      sender_name: 'Sistema',
+      sender_email: 'system',
+      sender_role: 'system',
+      message: 'Seu chamado foi atendido conforme solicitado, favor verificar',
+    });
+    queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] });
+
+    // 2. Prossegue com a rotina padrão de encerramento
     const now = nowManausISO();
     await base44.entities.Ticket.update(ticketId, {
       status: 'encerrado_tecnico',
@@ -237,6 +249,18 @@ export default function TicketDetail() {
   // Forward ticket to a technician
   // Pausar chamado (técnico)
   const handlePause = async () => {
+    // 1. Envia a mensagem de notificação ao solicitante (deve ser registrada com sucesso antes da pausa)
+    await base44.entities.TicketMessage.create({
+      ticket_id: ticketId,
+      ticket_owner_email: ticket?.user_email,
+      sender_name: 'Sistema',
+      sender_email: 'system',
+      sender_role: 'system',
+      message: 'Seu chamado será pausado aguardando outro procedimento ou autorização para finalizar seu atendimento. Em breve voltaremos com a conclusão.',
+    });
+    queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] });
+
+    // 2. Prossegue com a rotina padrão de pausa
     updateMutation.mutate({ status: 'pausado' });
     await base44.entities.TicketMessage.create({
       ticket_id: ticketId,
