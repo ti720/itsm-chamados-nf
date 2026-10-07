@@ -15,7 +15,7 @@ import ExitRequestForm from '@/components/saida/ExitRequestForm';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
   buildManagerNotification, buildCollaboratorApproved, buildCollaboratorRefused,
-  buildPortariaApproved, buildPortariaRefused,
+  buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp,
 } from '@/lib/saidaUtils';
 
 function StatusPill({ status }) {
@@ -180,8 +180,9 @@ export default function PedidoSaida() {
     try {
       await updateMutation.mutateAsync({ id: req.id, data: decided });
       const merged = { ...req, ...decided, portaria_phone: portariaPhone };
+      const opened = dispatchWhatsApp([buildCollaboratorApproved(merged), buildPortariaApproved(merged)]);
       setLastDecision(merged);
-      toast({ title: '🟢 Saída autorizada' });
+      toast({ title: opened < 2 ? '🟢 Saída autorizada — confirme o envio dos WhatsApps abaixo' : '🟢 Saída autorizada — WhatsApps disparados' });
     } catch {
       toast({ title: 'Erro ao autorizar saída', variant: 'destructive' });
     }
@@ -189,19 +190,24 @@ export default function PedidoSaida() {
 
   const confirmRefuse = async () => {
     if (!refuseTarget) return;
+    if (!refuseReason.trim()) {
+      toast({ title: 'Informe o motivo da recusa para continuar.', variant: 'destructive' });
+      return;
+    }
     setRefuseLoading(true);
     const decided = {
       status: 'recusada',
       decided_at: nowManausISO(),
       decided_by_name: user?.full_name,
       decided_by_email: user?.email,
-      refusal_reason: refuseReason || null,
+      refusal_reason: refuseReason.trim(),
     };
     try {
       await updateMutation.mutateAsync({ id: refuseTarget.id, data: decided });
       const merged = { ...refuseTarget, ...decided, portaria_phone: portariaPhone };
+      const opened = dispatchWhatsApp([buildCollaboratorRefused(merged), buildPortariaRefused(merged)]);
       setLastDecision(merged);
-      toast({ title: '🔴 Saída recusada' });
+      toast({ title: opened < 2 ? '🔴 Saída recusada — confirme o envio dos WhatsApps abaixo' : '🔴 Saída recusada — WhatsApps disparados' });
       setRefuseTarget(null);
       setRefuseReason('');
     } catch {
@@ -362,7 +368,7 @@ export default function PedidoSaida() {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               className="bg-red-600 hover:bg-red-700"
-              disabled={refuseLoading}
+              disabled={refuseLoading || !refuseReason.trim()}
               onClick={(e) => { e.preventDefault(); confirmRefuse(); }}
             >
               {refuseLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}

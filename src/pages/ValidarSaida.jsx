@@ -13,7 +13,7 @@ import { nowManausISO, formatManausDateTime } from '@/lib/timeService';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
   buildCollaboratorApproved, buildCollaboratorRefused,
-  buildPortariaApproved, buildPortariaRefused,
+  buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp,
 } from '@/lib/saidaUtils';
 
 function StatusPill({ status }) {
@@ -88,21 +88,30 @@ export default function ValidarSaida() {
 
   const decide = async (status) => {
     if (!req) return;
+    if (status === 'recusada' && !refuseReason.trim()) {
+      toast({ title: 'Informe o motivo da recusa para continuar.', variant: 'destructive' });
+      return;
+    }
     setDeciding(true);
     const data = {
       status,
       decided_at: nowManausISO(),
       decided_by_name: user?.full_name,
       decided_by_email: user?.email,
-      refusal_reason: status === 'recusada' ? (refuseReason || null) : null,
+      refusal_reason: status === 'recusada' ? refuseReason.trim() : null,
     };
     try {
       const updated = await base44.entities.PedidoSaida.update(req.id, data);
       const merged = { ...updated, portaria_phone: portariaPhone };
       setReq(updated);
       setLastDecision(merged);
-      toast({ title: status === 'autorizada' ? '🟢 Saída autorizada' : '🔴 Saída recusada' });
+      const hrefs = status === 'autorizada'
+        ? [buildCollaboratorApproved(merged), buildPortariaApproved(merged)]
+        : [buildCollaboratorRefused(merged), buildPortariaRefused(merged)];
+      const opened = dispatchWhatsApp(hrefs);
+      toast({ title: opened < 2 ? 'Decisão registrada — confirme os WhatsApps abaixo' : 'Decisão registrada — WhatsApps disparados' });
       setRefuseOpen(false);
+      setRefuseReason('');
     } catch {
       toast({ title: 'Erro ao processar decisão', variant: 'destructive' });
     }
@@ -246,7 +255,7 @@ export default function ValidarSaida() {
             <AlertDialogCancel disabled={deciding}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               className="bg-red-600 hover:bg-red-700"
-              disabled={deciding}
+              disabled={deciding || !refuseReason.trim()}
               onClick={(e) => { e.preventDefault(); decide('recusada'); }}
             >
               {deciding ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}

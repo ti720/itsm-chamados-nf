@@ -109,3 +109,13 @@ export const generateExitProtocol = () => {
   const rnd = Math.random().toString(36).slice(2, 6).toUpperCase();
   return `SD${y}${mm}${dd}-${rnd}`;
 };
+
+// Dispara (abre) automaticamente as mensagens do WhatsApp informadas.
+// Apenas links não vazios são abertos; retorna a quantidade aberta.
+export const dispatchWhatsApp = (hrefs = []) => {
+  const valid = hrefs.filter(Boolean);
+  valid.forEach((href, i) => {
+    setTimeout(() => window.open(href, '_blank', 'noopener,noreferrer'), i * 500);
+  });
+  return valid.length;
+};
