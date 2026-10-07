@@ -72,7 +72,6 @@ const AuthenticatedApp = () => {
         <Route path="/sala-reuniao/admin" element={<MeetingRoomAdmin />} />
         <Route path="/auditoria" element={<AuditLogPage />} />
         <Route path="/pedido-saida" element={<PedidoSaida />} />
-        <Route path="/validar-saida/:id" element={<ValidarSaida />} />
         {/* Inventário TI — with own layout */}
         <Route path="/inventario" element={<InventoryLayout />}>
           <Route index element={<InventoryDashboard />} />
@@ -88,6 +87,7 @@ const AuthenticatedApp = () => {
           <Route path="importar" element={<InventoryImport />} />
         </Route>
       </Route>
+      <Route path="/validar-saida/:id" element={<ValidarSaida />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
