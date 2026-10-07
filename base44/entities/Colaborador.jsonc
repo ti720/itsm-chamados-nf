@@ -1,0 +1,67 @@
+{
+  "name": "Colaborador",
+  "type": "object",
+  "title": "Colaborador",
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "Nome completo do colaborador"
+    },
+    "cargo": {
+      "type": "string",
+      "description": "Cargo do colaborador"
+    },
+    "departamento": {
+      "type": "string",
+      "description": "Departamento do colaborador"
+    },
+    "whatsapp": {
+      "type": "string",
+      "description": "WhatsApp do colaborador"
+    }
+  },
+  "required": [
+    "nome"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "manager"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "technician"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "portaria"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "manager"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "manager"
+      }
+    }
+  }
+}

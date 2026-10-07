@@ -85,22 +85,54 @@ export default function ExitRequestForm({ user, onSubmitted }) {
     queryKey: ['sectors'],
     queryFn: () => base44.entities.Sector.list('name', 100),
   });
+  const { data: colaboradores = [] } = useQuery({
+    queryKey: ['colaboradores'],
+    queryFn: () => base44.entities.Colaborador.list('nome', 500),
+  });
 
   const activeUsers = useMemo(() => users.filter(u => u.status !== 'inactive'), [users]);
   const managers = useMemo(() => activeUsers.filter(u => u.role === 'manager'), [activeUsers]);
   const activeSectors = useMemo(() => sectors.filter(s => s.active !== false), [sectors]);
 
-  const pickCollaborator = (u) => {
-    setCollabQuery(u.full_name);
+  // Combina usuários do sistema com colaboradores importados via CSV,
+  // preservando o e-mail dos usuários cadastrados (para acesso ao próprio pedido).
+  const collabSuggestions = useMemo(() => {
+    const fromUsers = activeUsers.map(u => ({
+      id: 'u_' + u.id,
+      nome: u.full_name,
+      email: u.email || '',
+      whatsapp: u.phone || u.whatsapp || '',
+      departamento: u.sector || '',
+    }));
+    const fromCsv = colaboradores.map(c => ({
+      id: 'c_' + c.id,
+      nome: c.nome,
+      email: '',
+      whatsapp: c.whatsapp || '',
+      departamento: c.departamento || '',
+      cargo: c.cargo || '',
+    }));
+    const seen = new Set();
+    const merged = [];
+    for (const s of [...fromUsers, ...fromCsv]) {
+      const key = s.nome.toLowerCase().trim();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(s);
+    }
+    return merged;
+  }, [activeUsers, colaboradores]);
+
+  const pickCollaborator = (s) => {
+    setCollabQuery(s.nome);
     setForm(f => ({
       ...f,
-      collaborator_name: u.full_name,
-      collaborator_email: u.email,
-      collaborator_id: u.id,
-      collaborator_phone: u.phone || u.whatsapp || '',
-      department: u.sector || f.department,
+      collaborator_name: s.nome,
+      collaborator_email: s.email || '',
+      collaborator_phone: s.whatsapp || '',
+      department: s.departamento || f.department,
     }));
-    if (u.sector) setDeptQuery(u.sector);
+    if (s.departamento) setDeptQuery(s.departamento);
   };
 
   const pickDepartment = (s) => {
@@ -182,9 +214,9 @@ export default function ExitRequestForm({ user, onSubmitted }) {
                 inputValue={collabQuery}
                 onInputChange={(v) => { setCollabQuery(v); setForm(f => ({ ...f, collaborator_name: v })); }}
                 onPick={pickCollaborator}
-                suggestions={activeUsers}
-                getLabel={(u) => u.full_name}
-                getSub={(u) => u.email}
+                suggestions={collabSuggestions}
+                getLabel={(s) => s.nome}
+                getSub={(s) => [s.cargo, s.email, s.departamento].filter(Boolean).join(' · ')}
                 placeholder="Digite o nome do colaborador"
                 required
               />

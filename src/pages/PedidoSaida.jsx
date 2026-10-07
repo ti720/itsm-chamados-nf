@@ -12,6 +12,7 @@ import { Plus, DoorOpen, CheckCircle2, XCircle, MessageCircle, Clock, ShieldChec
 import { useToast } from '@/components/ui/use-toast';
 import { nowManausISO, formatManausDateTime } from '@/lib/timeService';
 import ExitRequestForm from '@/components/saida/ExitRequestForm';
+import CollaboratorCsvUpload from '@/components/saida/CollaboratorCsvUpload';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
   buildManagerNotification, buildCollaboratorApproved, buildCollaboratorRefused,
@@ -278,11 +279,14 @@ export default function PedidoSaida() {
         <h1 className="text-xl font-bold flex items-center gap-2">
           <DoorOpen className="w-5 h-5 text-primary" /> Pedido de Saída
         </h1>
-        {canCreate && !showForm && !created && (
-          <Button onClick={() => setShowForm(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Nova Solicitação de Saída
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-3 items-center">
+          {isManager && !showForm && !created && <CollaboratorCsvUpload />}
+          {canCreate && !showForm && !created && (
+            <Button onClick={() => setShowForm(true)} className="gap-2">
+              <Plus className="w-4 h-4" /> Nova Solicitação de Saída
+            </Button>
+          )}
+        </div>
       </div>
 
       {created && <CreatedPanel />}
