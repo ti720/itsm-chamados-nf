@@ -105,10 +105,12 @@ export default function ValidarSaida() {
       const hrefs = status === 'autorizada'
         ? [buildCollaboratorApproved(merged), buildPortariaApproved(merged)]
         : [buildCollaboratorRefused(merged), buildPortariaRefused(merged)];
-      const opened = dispatchWhatsApp(hrefs);
-      toast({ title: opened < 2 ? 'Decisão registrada — confirme os WhatsApps abaixo' : 'Decisão registrada — WhatsApps disparados' });
+      dispatchWhatsApp(hrefs);
+      toast({ title: status === 'autorizada' ? '✅ Saída aprovada — WhatsApps disparados' : '🔴 Saída recusada — WhatsApps disparados' });
       setRefuseOpen(false);
       setRefuseReason('');
+      // Limpa a tela e redireciona automaticamente para o menu de pedidos.
+      setTimeout(() => navigate('/pedido-saida'), 3000);
     } catch {
       toast({ title: 'Erro ao processar decisão', variant: 'destructive' });
     }
@@ -139,7 +141,46 @@ export default function ValidarSaida() {
     );
   }
 
-  const approved = lastDecision?.status === 'autorizada';
+  // Tela de sucesso após a decisão — limpa o conteúdo e redireciona.
+  if (lastDecision) {
+    const approved = lastDecision.status === 'autorizada';
+    return (
+      <div className="p-4 lg:p-8 max-w-3xl mx-auto space-y-6">
+        <Card className={approved ? 'border-green-300 bg-green-50' : 'border-red-300 bg-red-50'}>
+          <CardContent className="p-8 text-center space-y-4">
+            {approved
+              ? <CheckCircle2 className="w-14 h-14 text-green-600 mx-auto" />
+              : <XCircle className="w-14 h-14 text-red-600 mx-auto" />}
+            <h2 className="text-xl font-bold">
+              {approved ? 'Saída Aprovada!' : 'Saída Recusada'}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Pedido <span className="font-mono">#{lastDecision.protocol}</span> — {lastDecision.collaborator_name}.<br />
+              As notificações de WhatsApp foram disparadas para o colaborador e a portaria.
+            </p>
+            <div className="flex flex-wrap gap-2 justify-center pt-2">
+              <WhatsAppButton
+                href={approved ? buildCollaboratorApproved(lastDecision) : buildCollaboratorRefused(lastDecision)}
+                label="Reenviar ao Colaborador"
+                tone={approved ? 'green' : 'red'}
+              />
+              <WhatsAppButton
+                href={approved ? buildPortariaApproved(lastDecision) : buildPortariaRefused(lastDecision)}
+                label="Reenviar à Portaria"
+                tone={approved ? 'green' : 'red'}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground inline-flex items-center gap-1 pt-2">
+              <Loader2 className="w-3 h-3 animate-spin" /> Redirecionando...
+            </p>
+            <Button variant="outline" size="sm" className="gap-1" onClick={() => navigate('/pedido-saida')}>
+              <ArrowLeft className="w-4 h-4" /> Ir agora
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 lg:p-8 max-w-3xl mx-auto space-y-6">
@@ -194,10 +235,10 @@ export default function ValidarSaida() {
           {canDecide && (
             <div className="flex flex-wrap gap-2 pt-2">
               <Button className="bg-green-600 hover:bg-green-700 gap-2" disabled={deciding} onClick={() => decide('autorizada')}>
-                <CheckCircle2 className="w-4 h-4" /> Autorizar Saída
+                <CheckCircle2 className="w-4 h-4" /> Aprovar entrada/saída
               </Button>
               <Button variant="outline" className="border-red-300 text-red-700 hover:bg-red-50 gap-2" disabled={deciding} onClick={() => setRefuseOpen(true)}>
-                <XCircle className="w-4 h-4" /> Recusar Saída
+                <XCircle className="w-4 h-4" /> Recusar entrada/saída
               </Button>
             </div>
           )}
@@ -207,28 +248,6 @@ export default function ValidarSaida() {
           )}
         </CardContent>
       </Card>
-
-      {lastDecision && (
-        <Card className={approved ? 'border-green-300 bg-green-50' : 'border-red-300 bg-red-50'}>
-          <CardContent className="p-4 space-y-3">
-            <p className="text-sm font-semibold">
-              {approved ? '🟢 Saída autorizada — notifique via WhatsApp:' : '🔴 Saída recusada — notifique via WhatsApp:'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <WhatsAppButton
-                href={approved ? buildCollaboratorApproved(lastDecision) : buildCollaboratorRefused(lastDecision)}
-                label={approved ? 'Notificar Colaborador' : 'Avisar Colaborador'}
-                tone={approved ? 'green' : 'red'}
-              />
-              <WhatsAppButton
-                href={approved ? buildPortariaApproved(lastDecision) : buildPortariaRefused(lastDecision)}
-                label={approved ? 'Notificar Portaria' : 'Avisar Portaria'}
-                tone={approved ? 'green' : 'red'}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       <AlertDialog open={refuseOpen} onOpenChange={(o) => !o && setRefuseOpen(false)}>
         <AlertDialogContent>

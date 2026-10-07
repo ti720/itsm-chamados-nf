@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Camera, Paperclip, X, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
-import { generateExitProtocol, normalizePhone } from '@/lib/saidaUtils';
+import { generateExitProtocol, buildManagerNotification } from '@/lib/saidaUtils';
 
 // Combobox simples: digita, pesquisa nos cadastros existentes e seleciona.
 function Autocomplete({ label, inputValue, onInputChange, onPick, suggestions, getLabel, getSub, placeholder, required }) {
@@ -180,18 +180,10 @@ export default function ExitRequestForm({ user, onSubmitted }) {
         photo_url: photoUrl || null,
         status: 'aguardando_autorizacao',
       });
-      // Abre WhatsApp do gestor com a mensagem formatada
-      const phone = normalizePhone(form.manager_phone);
-      if (phone) {
-        const validateUrl = `https://norte-film-help.base44.app/validar-saida/${created.id}`;
-        const msg =
-          `Olá ${form.manager_name}, existe um novo Pedido de Saída pendente de sua autorização:\n` +
-          `- Colaborador: ${form.collaborator_name}\n` +
-          `- Departamento: ${form.department || '—'}\n` +
-          `- Data da Saída: ${form.exit_date} às ${form.exit_time}\n` +
-          `- Motivo: ${form.reason}\n\n` +
-          `Acesse o link abaixo para validar o pedido:\n${validateUrl}`;
-        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+      // Dispara automaticamente a mensagem de WhatsApp ao gestor (com o link de validação)
+      const href = buildManagerNotification(created);
+      if (href) {
+        window.open(href, '_blank', 'noopener,noreferrer');
       } else {
         toast({ title: 'Gestor sem telefone cadastrado. WhatsApp não aberto.', variant: 'destructive' });
       }

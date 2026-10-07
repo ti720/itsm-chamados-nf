@@ -36,30 +36,25 @@ const waLink = (phone, text) => {
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 };
 
-// Notificação ao gestor (ao criar pedido)
+// Notificação ao gestor (ao criar pedido) — inclui link público de validação.
 export const buildManagerNotification = (req) => {
+  const validateUrl = `${APP_URL}/validar-saida/${req.id}`;
   const text =
-    `🚪 *PEDIDO DE SAÍDA — Autorização necessária*\n\n` +
-    `👤 Colaborador: ${req.collaborator_name}\n` +
-    `🏢 Departamento: ${req.department || '—'}\n` +
-    `📅 Data: ${req.exit_date} às ${req.exit_time}\n` +
-    `📝 Motivo: ${req.reason}\n` +
-    (req.observations ? `🗒️ Obs.: ${req.observations}\n` : '') +
-    `\nAcesse o sistema para AUTORIZAR ou RECUSAR:\n${APP_URL}/pedido-saida\n\n` +
-    `Sistema ITSM — NorteFilm`;
+    `Olá ${req.manager_name}, existe um novo Pedido de Saída pendente de sua autorização:\n` +
+    `- Colaborador: ${req.collaborator_name}\n` +
+    `- Departamento: ${req.department || '—'}\n` +
+    `- Data da Saída: ${req.exit_date} às ${req.exit_time}\n` +
+    `- Motivo: ${req.reason}\n\n` +
+    `Acesse o link abaixo para validar o pedido:\n${validateUrl}`;
   return waLink(req.manager_phone, text);
 };
 
 // Notificação ao colaborador (autorizada)
 export const buildCollaboratorApproved = (req) => {
   const text =
-    `🟢 *SAÍDA AUTORIZADA*\n\n` +
-    `Olá, ${req.collaborator_name}!\n` +
-    `Seu pedido de saída foi *autorizado* pelo gestor${req.decided_by_name ? ` ${req.decided_by_name}` : ''}.\n\n` +
-    `📅 ${req.exit_date} às ${req.exit_time}\n` +
-    `📝 ${req.reason}\n\n` +
-    `Apresente-se à portaria para liberação.\n` +
-    `Sistema ITSM — NorteFilm`;
+    `✅ Saída Autorizada!\n\n` +
+    `Olá ${req.collaborator_name}, o seu pedido de saída para a data ${req.exit_date} às ${req.exit_time} foi APROVADO pelo gestor ${req.decided_by_name || req.manager_name || '—'}.\n\n` +
+    `Você já pode dirigir-se à portaria para registrar sua saída.`;
   return waLink(req.collaborator_phone, text);
 };
 
@@ -77,14 +72,13 @@ export const buildCollaboratorRefused = (req) => {
 // Notificação à portaria (autorizada)
 export const buildPortariaApproved = (req) => {
   const text =
-    `🟢 *AUTORIZADO — LIBERAR SAÍDA*\n\n` +
-    `Saída autorizada pelo gestor${req.decided_by_name ? ` ${req.decided_by_name}` : ''}.\n\n` +
-    `👤 Colaborador: ${req.collaborator_name}\n` +
-    `🏢 Departamento: ${req.department || '—'}\n` +
-    `📅 ${req.exit_date} às ${req.exit_time}\n` +
-    `📝 ${req.reason}\n\n` +
-    `Favor conferir e liberar a saída na portaria.\n` +
-    `Sistema ITSM — NorteFilm`;
+    `🟢 SAÍDA LIBERADA - PORTARIA\n\n` +
+    `O gestor ${req.decided_by_name || req.manager_name || '—'} AUTORIZOU o pedido de saída:\n` +
+    `- Colaborador: ${req.collaborator_name}\n` +
+    `- Departamento: ${req.department || '—'}\n` +
+    `- Data/Horário: ${req.exit_date} às ${req.exit_time}\n` +
+    `- Motivo: ${req.reason}\n\n` +
+    `Status: LIBERADO PARA REGISTRAR SAÍDA`;
   return waLink(req.portaria_phone || '', text);
 };
 
