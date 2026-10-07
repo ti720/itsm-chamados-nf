@@ -118,8 +118,12 @@ export const generateExitProtocol = () => {
 // Apenas links não vazios são abertos; retorna a quantidade aberta.
 export const dispatchWhatsApp = (hrefs = []) => {
   const valid = hrefs.filter(Boolean);
-  valid.forEach((href, i) => {
-    setTimeout(() => window.open(href, '_blank', 'noopener,noreferrer'), i * 500);
+  if (!valid.length) return 0;
+  // Abre o primeiro sincronamente (preserva o gesto do clique do usuário);
+  // os demais são abertos com um pequeno atraso.
+  window.open(valid[0], '_blank', 'noopener,noreferrer');
+  valid.slice(1).forEach((href, i) => {
+    setTimeout(() => window.open(href, '_blank', 'noopener,noreferrer'), (i + 1) * 600);
   });
   return valid.length;
 };

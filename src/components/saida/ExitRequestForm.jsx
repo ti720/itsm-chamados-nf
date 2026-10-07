@@ -94,6 +94,18 @@ export default function ExitRequestForm({ user, onSubmitted }) {
   const managers = useMemo(() => activeUsers.filter(u => u.role === 'manager'), [activeUsers]);
   const activeSectors = useMemo(() => sectors.filter(s => s.active !== false), [sectors]);
 
+  // Mapa de WhatsApp por nome (do CSV de colaboradores) para enriquecer
+  // gestores e colaboradores sem telefone no cadastro de usuário.
+  const phoneByNome = useMemo(() => {
+    const m = {};
+    colaboradores.forEach(c => {
+      if (c.nome && c.whatsapp) m[c.nome.toLowerCase().trim()] = c.whatsapp;
+    });
+    return m;
+  }, [colaboradores]);
+  const resolveUserPhone = (u) =>
+    u.phone || u.whatsapp || phoneByNome[(u.full_name || '').toLowerCase().trim()] || '';
+
   // Combina usuários do sistema com colaboradores importados via CSV,
   // preservando o e-mail dos usuários cadastrados (para acesso ao próprio pedido).
   const collabSuggestions = useMemo(() => {
@@ -101,7 +113,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
       id: 'u_' + u.id,
       nome: u.full_name,
       email: u.email || '',
-      whatsapp: u.phone || u.whatsapp || '',
+      whatsapp: resolveUserPhone(u),
       departamento: u.sector || '',
     }));
     const fromCsv = colaboradores.map(c => ({
@@ -148,7 +160,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
       manager_name: u.full_name,
       manager_email: u.email,
       manager_id: u.id,
-      manager_phone: u.phone || u.whatsapp || '',
+      manager_phone: resolveUserPhone(u),
     }));
   };
 
