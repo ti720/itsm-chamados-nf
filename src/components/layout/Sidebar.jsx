@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Home, PlusCircle, List, Monitor, BarChart3, Users,
-  Building2, LogOut, X, Headphones, ChevronRight, FileText, CalendarDays, ShieldCheck, Package
+  Building2, LogOut, X, Headphones, ChevronRight, FileText, CalendarDays, ShieldCheck, Package, DoorOpen
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { roleLabels } from '@/lib/rbac';
 import SystemClock from './SystemClock';
 
-const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText, CalendarDays, ShieldCheck, Package };
+const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText, CalendarDays, ShieldCheck, Package, DoorOpen };
 
 const navByRole = {
   user: [
@@ -18,6 +18,7 @@ const navByRole = {
     { path: '/novo-chamado', label: 'Abrir Chamado', icon: 'PlusCircle' },
     { path: '/chamados', label: 'Meus Chamados', icon: 'List' },
     { path: '/sala-reuniao', label: 'Sala de Reunião', icon: 'CalendarDays' },
+    { path: '/pedido-saida', label: 'Pedido de Saída', icon: 'DoorOpen' },
   ],
   manager: [
     { path: '/', label: 'Início', icon: 'Home' },
@@ -29,6 +30,7 @@ const navByRole = {
     { path: '/sala-reuniao/admin', label: 'Painel Sala', icon: 'BarChart3' },
     { path: '/usuarios', label: 'Usuários', icon: 'Users' },
     { path: '/setores', label: 'Setores', icon: 'Building2' },
+    { path: '/pedido-saida', label: 'Pedido de Saída', icon: 'DoorOpen' },
   ],
   technician: [
     { path: '/', label: 'Início', icon: 'Home' },
@@ -36,6 +38,9 @@ const navByRole = {
     { path: '/chamados', label: 'Chamados', icon: 'List' },
     { path: '/relatorios', label: 'Relatórios', icon: 'FileText' },
     { path: '/sala-reuniao', label: 'Sala de Reunião', icon: 'CalendarDays' },
+  ],
+  portaria: [
+    { path: '/', label: 'Pedido de Saída', icon: 'DoorOpen' },
   ],
 };
 
