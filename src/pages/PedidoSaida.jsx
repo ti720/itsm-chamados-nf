@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, DoorOpen, CheckCircle2, XCircle, MessageCircle, Clock, ShieldCheck, Loader2, ArrowLeft } from 'lucide-react';
+import { Plus, DoorOpen, CheckCircle2, XCircle, MessageCircle, Clock, ShieldCheck, Loader2, ArrowLeft, FileText, Download } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { nowManausISO, formatManausDateTime } from '@/lib/timeService';
 import ExitRequestForm from '@/components/saida/ExitRequestForm';
@@ -53,6 +53,19 @@ function RequestCard({ req, role, onApprove, onRefuse }) {
   const isPending = req.status === 'aguardando_autorizacao';
   const isAuthorized = req.status === 'autorizada';
   const isRefused = req.status === 'recusada';
+  const [docLoading, setDocLoading] = useState(false);
+
+  const viewDocument = async () => {
+    if (!req.document_url) return;
+    setDocLoading(true);
+    try {
+      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: req.document_url, expires_in: 300 });
+      window.open(signed_url, '_blank');
+    } catch {
+      // fallback ignore
+    }
+    setDocLoading(false);
+  };
 
   return (
     <Card className={isAuthorized ? 'border-green-400 ring-1 ring-green-300' : ''}>
@@ -82,6 +95,15 @@ function RequestCard({ req, role, onApprove, onRefuse }) {
               <p>👤 Gestor: <span className="font-medium text-foreground">{req.manager_name || '—'}</span></p>
               <p className="sm:col-span-2">📝 Motivo: <span className="font-medium text-foreground">{req.reason}</span></p>
               {req.observations && <p className="sm:col-span-2">🗒️ Obs.: {req.observations}</p>}
+              {req.document_url && (
+                <p className="sm:col-span-2 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-primary" />
+                  <Button variant="outline" size="sm" className="gap-2 h-7" onClick={viewDocument} disabled={docLoading}>
+                    {docLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                    {req.document_name || 'Ver documento'}
+                  </Button>
+                </p>
+              )}
               {req.decided_at && (
                 <p className="sm:col-span-2">⚖️ Decidido por {req.decided_by_name || '—'} em {formatManausDateTime(req.decided_at)}{req.refusal_reason ? ` · Motivo recusa: ${req.refusal_reason}` : ''}</p>
               )}
