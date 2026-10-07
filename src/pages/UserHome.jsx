@@ -5,7 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from '@/components/tickets/StatusBadge';
-import { PlusCircle, MessageCircle, Clock, CheckCircle2, Headphones, ChevronRight, LogOut, CalendarDays } from 'lucide-react';
+import { PlusCircle, MessageCircle, Clock, CheckCircle2, Headphones, ChevronRight, LogOut, CalendarDays, DoorOpen } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { activeStatuses } from '@/lib/ticketUtils';
@@ -51,6 +51,12 @@ export default function UserHome({ user }) {
           <Button className="w-full h-12 text-sm font-bold rounded-2xl shadow gap-3 bg-indigo-600 hover:bg-indigo-700 text-white">
             <CalendarDays className="w-5 h-5" />
             Agendar Sala de Reunião
+          </Button>
+        </Link>
+        <Link to="/pedido-saida" className="block">
+          <Button className="w-full h-12 text-sm font-bold rounded-2xl shadow gap-3 bg-amber-600 hover:bg-amber-700 text-white">
+            <DoorOpen className="w-5 h-5" />
+            Pedido de Saída
           </Button>
         </Link>
       </div>
