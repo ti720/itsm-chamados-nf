@@ -295,7 +295,7 @@ export default function PedidoSaida() {
 
       {lastDecision && <DecisionNotifier />}
 
-      {!showForm && (
+      {!showForm && role !== 'user' && (
         <>
           {/* Filtros */}
           <div className="flex flex-wrap gap-2">
