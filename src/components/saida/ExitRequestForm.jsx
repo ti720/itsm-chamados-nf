@@ -151,13 +151,14 @@ export default function ExitRequestForm({ user, onSubmitted }) {
       // Abre WhatsApp do gestor com a mensagem formatada
       const phone = normalizePhone(form.manager_phone);
       if (phone) {
+        const validateUrl = `https://norte-film-help.base44.app/validar-saida/${created.id}`;
         const msg =
           `Olá ${form.manager_name}, existe um novo Pedido de Saída pendente de sua autorização:\n` +
           `- Colaborador: ${form.collaborator_name}\n` +
           `- Departamento: ${form.department || '—'}\n` +
           `- Data da Saída: ${form.exit_date} às ${form.exit_time}\n` +
           `- Motivo: ${form.reason}\n\n` +
-          `Por favor, acesse o sistema para validar o pedido.`;
+          `Acesse o link abaixo para validar o pedido:\n${validateUrl}`;
         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
       } else {
         toast({ title: 'Gestor sem telefone cadastrado. WhatsApp não aberto.', variant: 'destructive' });

@@ -20,6 +20,7 @@ import MeetingRoomPage from './pages/MeetingRoomPage.jsx';
 import MeetingRoomAdmin from './pages/MeetingRoomAdmin';
 import AuditLogPage from './pages/AuditLogPage';
 import PedidoSaida from './pages/PedidoSaida';
+import ValidarSaida from './pages/ValidarSaida';
 import InventoryLayout from './components/inventory/InventoryLayout';
 import InventoryDashboard from './pages/inventory/InventoryDashboard';
 import AssetList from './pages/inventory/AssetList';
@@ -71,6 +72,7 @@ const AuthenticatedApp = () => {
         <Route path="/sala-reuniao/admin" element={<MeetingRoomAdmin />} />
         <Route path="/auditoria" element={<AuditLogPage />} />
         <Route path="/pedido-saida" element={<PedidoSaida />} />
+        <Route path="/validar-saida/:id" element={<ValidarSaida />} />
         {/* Inventário TI — with own layout */}
         <Route path="/inventario" element={<InventoryLayout />}>
           <Route index element={<InventoryDashboard />} />
