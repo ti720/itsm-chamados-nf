@@ -13,7 +13,7 @@ import { nowManausISO, formatManausDateTime } from '@/lib/timeService';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
   buildCollaboratorApproved, buildCollaboratorRefused,
-  buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp,
+  buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp, resolvePortariaPhone,
 } from '@/lib/saidaUtils';
 
 function StatusPill({ status }) {
@@ -60,10 +60,7 @@ export default function ValidarSaida() {
   const [lastDecision, setLastDecision] = useState(null);
 
   const [allUsers, setAllUsers] = useState([]);
-  const portariaPhone = useMemo(() => {
-    const p = allUsers.find(u => u.role === 'portaria' && u.phone);
-    return p?.phone || '';
-  }, [allUsers]);
+  const portariaPhone = useMemo(() => resolvePortariaPhone(allUsers), [allUsers]);
 
   useEffect(() => {
     if (role !== 'manager') return;

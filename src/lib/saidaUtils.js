@@ -101,6 +101,16 @@ export const buildPortariaRefused = (req) => {
   return waLink(req.portaria_phone || '', text);
 };
 
+// Número WhatsApp da Portaria (configuração global do sistema).
+export const PORTARIA_PHONE = '92992642484';
+
+// Resgata o WhatsApp da portaria: prioriza o cadastro do usuário com role "portaria",
+// com fallback para o número global configurado acima.
+export const resolvePortariaPhone = (users = []) => {
+  const p = users.find(u => u.role === 'portaria' && u.phone);
+  return p?.phone || PORTARIA_PHONE;
+};
+
 export const generateExitProtocol = () => {
   const d = new Date();
   const y = String(d.getFullYear()).slice(-2);

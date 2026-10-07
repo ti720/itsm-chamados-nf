@@ -15,7 +15,7 @@ import ExitRequestForm from '@/components/saida/ExitRequestForm';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
   buildManagerNotification, buildCollaboratorApproved, buildCollaboratorRefused,
-  buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp,
+  buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp, resolvePortariaPhone,
 } from '@/lib/saidaUtils';
 
 function StatusPill({ status }) {
@@ -139,10 +139,7 @@ export default function PedidoSaida() {
     queryFn: () => base44.entities.User.list(),
     enabled: isManager || isPortaria,
   });
-  const portariaPhone = useMemo(() => {
-    const p = allUsers.find(u => u.role === 'portaria' && u.phone);
-    return p?.phone || '';
-  }, [allUsers]);
+  const portariaPhone = useMemo(() => resolvePortariaPhone(allUsers), [allUsers]);
 
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ['pedido-saida'],
