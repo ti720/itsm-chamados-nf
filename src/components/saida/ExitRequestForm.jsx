@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Camera, Paperclip, X, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
-import { generateExitProtocol } from '@/lib/saidaUtils';
+import { generateExitProtocol, normalizePhone } from '@/lib/saidaUtils';
 
 // Combobox simples: digita, pesquisa nos cadastros existentes e seleciona.
 function Autocomplete({ label, inputValue, onInputChange, onPick, suggestions, getLabel, getSub, placeholder, required }) {
@@ -148,6 +148,20 @@ export default function ExitRequestForm({ user, onSubmitted }) {
         photo_url: photoUrl || null,
         status: 'aguardando_autorizacao',
       });
+      // Abre WhatsApp do gestor com a mensagem formatada
+      const phone = normalizePhone(form.manager_phone);
+      if (phone) {
+        const msg =
+          `Olá ${form.manager_name}, existe um novo Pedido de Saída pendente de sua autorização:\n` +
+          `- Colaborador: ${form.collaborator_name}\n` +
+          `- Departamento: ${form.department || '—'}\n` +
+          `- Data da Saída: ${form.exit_date} às ${form.exit_time}\n` +
+          `- Motivo: ${form.reason}\n\n` +
+          `Por favor, acesse o sistema para validar o pedido.`;
+        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+      } else {
+        toast({ title: 'Gestor sem telefone cadastrado. WhatsApp não aberto.', variant: 'destructive' });
+      }
       onSubmitted(created);
     } catch {
       toast({ title: 'Erro ao enviar solicitação', variant: 'destructive' });
