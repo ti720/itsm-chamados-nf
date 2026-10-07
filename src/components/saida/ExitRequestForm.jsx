@@ -97,7 +97,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
       collaborator_name: u.full_name,
       collaborator_email: u.email,
       collaborator_id: u.id,
-      collaborator_phone: u.phone || '',
+      collaborator_phone: u.phone || u.whatsapp || '',
       department: u.sector || f.department,
     }));
     if (u.sector) setDeptQuery(u.sector);
@@ -116,7 +116,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
       manager_name: u.full_name,
       manager_email: u.email,
       manager_id: u.id,
-      manager_phone: u.phone || '',
+      manager_phone: u.phone || u.whatsapp || '',
     }));
   };
 
@@ -207,6 +207,16 @@ export default function ExitRequestForm({ user, onSubmitted }) {
                 placeholder="Digite o nome do gestor"
                 required
               />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label>WhatsApp do Colaborador</Label>
+                <Input className="mt-1" placeholder="(00) 00000-0000" value={form.collaborator_phone} onChange={e => setForm({ ...form, collaborator_phone: e.target.value })} />
+              </div>
+              <div>
+                <Label>WhatsApp do Gestor</Label>
+                <Input className="mt-1" placeholder="(00) 00000-0000" value={form.manager_phone} onChange={e => setForm({ ...form, manager_phone: e.target.value })} />
+              </div>
             </div>
           </div>
 
