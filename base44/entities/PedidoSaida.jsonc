@@ -64,14 +64,6 @@
       "type": "string",
       "description": "Foto do solicitante (URL p\u00fablica)"
     },
-    "document_url": {
-      "type": "string",
-      "description": "URI do documento anexo (CSV/PDF) no storage privado"
-    },
-    "document_name": {
-      "type": "string",
-      "description": "Nome do documento anexo"
-    },
     "status": {
       "type": "string",
       "enum": [

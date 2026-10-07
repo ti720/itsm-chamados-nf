@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Camera, Paperclip, X, Send, FileUp, FileText } from 'lucide-react';
+import { Loader2, Camera, Paperclip, X, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { generateExitProtocol } from '@/lib/saidaUtils';
 
@@ -58,9 +58,6 @@ export default function ExitRequestForm({ user, onSubmitted }) {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
-  const [docUrl, setDocUrl] = useState('');
-  const [docName, setDocName] = useState('');
-  const [docUploading, setDocUploading] = useState(false);
   const [collabQuery, setCollabQuery] = useState(user?.full_name || '');
   const [deptQuery, setDeptQuery] = useState('');
   const [managerQuery, setManagerQuery] = useState('');
@@ -137,27 +134,6 @@ export default function ExitRequestForm({ user, onSubmitted }) {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const handleDocument = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const okTypes = ['text/csv', 'application/csv', 'application/pdf', 'application/vnd.ms-excel'];
-    const okExt = /\.(csv|pdf)$/i.test(file.name);
-    if (!okTypes.includes(file.type) && !okExt) {
-      toast({ title: 'Formato inválido. Envie apenas .csv ou .pdf', variant: 'destructive' });
-      return;
-    }
-    setDocUploading(true);
-    try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      setDocUrl(file_uri);
-      setDocName(file.name);
-    } catch {
-      toast({ title: 'Erro ao enviar documento', variant: 'destructive' });
-    }
-    setDocUploading(false);
-    e.target.value = '';
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.collaborator_name || !form.manager_email || !form.exit_date || !form.exit_time || !form.reason) {
@@ -170,8 +146,6 @@ export default function ExitRequestForm({ user, onSubmitted }) {
         ...form,
         protocol: generateExitProtocol(),
         photo_url: photoUrl || null,
-        document_url: docUrl || null,
-        document_name: docName || null,
         status: 'aguardando_autorizacao',
       });
       onSubmitted(created);
@@ -269,28 +243,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
             </div>
           </div>
 
-          <div>
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Documento Anexo (CSV/PDF)</h3>
-            <div className="flex flex-wrap gap-3 items-start">
-              <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/50 hover:bg-muted/50 transition-all">
-                <FileUp className="w-5 h-5 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Anexar .csv / .pdf</span>
-                <input type="file" accept=".csv,.pdf,text/csv,application/pdf" className="hidden" onChange={handleDocument} />
-              </label>
-              {docUploading && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Enviando documento...</div>}
-              {docUrl && (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border">
-                  <FileText className="w-4 h-4 text-primary flex-shrink-0" />
-                  <span className="text-sm truncate max-w-[200px]">{docName}</span>
-                  <button type="button" onClick={() => { setDocUrl(''); setDocName(''); }} className="w-5 h-5 bg-destructive text-white rounded-full flex items-center justify-center flex-shrink-0">
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <Button type="submit" className="w-full" disabled={loading || uploading || docUploading}>
+          <Button type="submit" className="w-full" disabled={loading || uploading}>
             {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
             Enviar para Autorização
           </Button>
