@@ -80,6 +80,7 @@ function RequestCard({ req, role, onApprove, onRefuse }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
               <p>📅 <span className="font-medium text-foreground">{req.exit_date}</span> às <span className="font-medium text-foreground">{req.exit_time}</span></p>
+              <p>↩️ Retorno: <span className="font-medium text-foreground">{req.will_return ? `Sim às ${req.return_time || '--:--'}` : (req.will_return === false ? 'Não' : '—')}</span></p>
               <p>👤 Gestor: <span className="font-medium text-foreground">{req.manager_name || '—'}</span></p>
               <p className="sm:col-span-2">📝 Motivo: <span className="font-medium text-foreground">{req.reason}</span></p>
               {req.observations && <p className="sm:col-span-2">🗒️ Obs.: {req.observations}</p>}

@@ -25,6 +25,8 @@ export function publicPedidoFields(p, portariaPhone) {
     department: p.department,
     exit_date: p.exit_date,
     exit_time: p.exit_time,
+    will_return: p.will_return,
+    return_time: p.return_time,
     reason: p.reason,
     observations: p.observations,
     manager_name: p.manager_name,

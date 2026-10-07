@@ -50,7 +50,15 @@
     },
     "exit_time": {
       "type": "string",
-      "description": "Hor\u00e1rio previsto (HH:MM)"
+      "description": "Hor\u00e1rio previsto de sa\u00edda (HH:MM)"
+    },
+    "will_return": {
+      "type": "boolean",
+      "description": "Se haver\u00e1 retorno do colaborador"
+    },
+    "return_time": {
+      "type": "string",
+      "description": "Hor\u00e1rio previsto de retorno (HH:MM)"
     },
     "reason": {
       "type": "string",

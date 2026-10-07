@@ -73,6 +73,8 @@ export default function ExitRequestForm({ user, onSubmitted }) {
     manager_phone: '',
     exit_date: '',
     exit_time: '',
+    will_return: '',
+    return_time: '',
     reason: '',
     observations: '',
   });
@@ -184,10 +186,20 @@ export default function ExitRequestForm({ user, onSubmitted }) {
       toast({ title: 'Preencha todos os campos obrigatórios', variant: 'destructive' });
       return;
     }
+    if (!form.will_return) {
+      toast({ title: 'Informe se haverá retorno.', variant: 'destructive' });
+      return;
+    }
+    if (form.will_return === 'sim' && !form.return_time) {
+      toast({ title: 'Informe o horário previsto de retorno.', variant: 'destructive' });
+      return;
+    }
     setLoading(true);
     try {
       const created = await base44.entities.PedidoSaida.create({
         ...form,
+        will_return: form.will_return === 'sim',
+        return_time: form.will_return === 'sim' ? form.return_time : null,
         protocol: generateExitProtocol(),
         photo_url: photoUrl || null,
         status: 'aguardando_autorizacao',
@@ -265,9 +277,30 @@ export default function ExitRequestForm({ user, onSubmitted }) {
                 <Input type="date" className="mt-1" value={form.exit_date} onChange={e => setForm({ ...form, exit_date: e.target.value })} />
               </div>
               <div>
-                <Label>Horário previsto *</Label>
+                <Label>Horário previsto de saída *</Label>
                 <Input type="time" className="mt-1" value={form.exit_time} onChange={e => setForm({ ...form, exit_time: e.target.value })} />
               </div>
+              <div className="sm:col-span-2">
+                <Label>Haverá retorno? *</Label>
+                <div className="mt-1 flex gap-2">
+                  {['sim', 'nao'].map(opt => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setForm(f => ({ ...f, will_return: opt, return_time: opt === 'nao' ? '' : f.return_time }))}
+                      className={`px-4 py-2 rounded-md border text-sm font-medium transition-colors ${form.will_return === opt ? 'bg-primary text-primary-foreground border-primary' : 'bg-card hover:bg-muted border-border'}`}
+                    >
+                      {opt === 'sim' ? 'Sim' : 'Não'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {form.will_return === 'sim' && (
+                <div>
+                  <Label>Horário previsto de retorno *</Label>
+                  <Input type="time" className="mt-1" value={form.return_time} onChange={e => setForm({ ...form, return_time: e.target.value })} />
+                </div>
+              )}
               <div className="sm:col-span-2">
                 <Label>Motivo da saída *</Label>
                 <Input className="mt-1" placeholder="Motivo da saída" value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} />
