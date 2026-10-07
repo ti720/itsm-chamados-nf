@@ -4,13 +4,15 @@ export const ROLES = {
   USER: 'user',
   TECHNICIAN: 'technician',
   MANAGER: 'manager',
+  PORTARIA: 'portaria',
 };
 
 // Routes each role can access
 export const allowedRoutes = {
-  user: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/sala-reuniao'],
+  user: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/sala-reuniao', '/pedido-saida'],
   technician: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/relatorios', '/sala-reuniao'],
-  manager: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/dashboard', '/relatorios', '/usuarios', '/setores', '/sala-reuniao', '/sala-reuniao/admin'],
+  manager: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/dashboard', '/relatorios', '/usuarios', '/setores', '/sala-reuniao', '/sala-reuniao/admin', '/pedido-saida'],
+  portaria: ['/', '/pedido-saida'],
 };
 
 export function canAccess(role, path) {
@@ -52,4 +54,5 @@ export const roleLabels = {
   user: 'Usuário',
   technician: 'Técnico TI',
   manager: 'Gestor TI',
+  portaria: 'Portaria',
 };
