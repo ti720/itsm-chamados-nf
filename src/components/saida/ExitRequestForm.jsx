@@ -182,8 +182,8 @@ export default function ExitRequestForm({ user, onSubmitted }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.collaborator_name || !form.manager_email || !form.exit_date || !form.exit_time || !form.reason) {
-      toast({ title: 'Preencha todos os campos obrigatórios', variant: 'destructive' });
+    if (!form.collaborator_name || !form.department || !form.manager_name || !form.manager_email || !form.collaborator_phone || !form.manager_phone || !form.exit_date || !form.exit_time || !form.reason) {
+      toast({ title: 'Preencha todos os campos obrigatórios do solicitante', variant: 'destructive' });
       return;
     }
     if (!form.will_return) {
@@ -225,45 +225,31 @@ export default function ExitRequestForm({ user, onSubmitted }) {
           <div>
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Solicitante</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Autocomplete
-                label="Colaborador"
-                inputValue={collabQuery}
-                onInputChange={(v) => { setCollabQuery(v); setForm(f => ({ ...f, collaborator_name: v })); }}
-                onPick={pickCollaborator}
-                suggestions={collabSuggestions}
-                getLabel={(s) => s.nome}
-                getSub={(s) => [s.cargo, s.email, s.departamento].filter(Boolean).join(' · ')}
-                placeholder="Digite o nome do colaborador"
-                required
-              />
-              <Autocomplete
-                label="Departamento"
-                inputValue={deptQuery}
-                onInputChange={(v) => { setDeptQuery(v); setForm(f => ({ ...f, department: v })); }}
-                onPick={pickDepartment}
-                suggestions={activeSectors}
-                getLabel={(s) => s.name}
-                placeholder="Digite o departamento"
-              />
-              <Autocomplete
-                label="Gestor responsável"
-                inputValue={managerQuery}
-                onInputChange={(v) => { setManagerQuery(v); setForm(f => ({ ...f, manager_name: v })); }}
-                onPick={pickManager}
-                suggestions={managers}
-                getLabel={(u) => u.full_name}
-                getSub={(u) => u.email}
-                placeholder="Digite o nome do gestor"
-                required
-              />
+              <div>
+                <Label>Colaborador *</Label>
+                <Input className="mt-1" placeholder="Digite o nome do colaborador" value={collabQuery} onChange={e => { setCollabQuery(e.target.value); setForm(f => ({ ...f, collaborator_name: e.target.value })); }} />
+              </div>
+              <div>
+                <Label>Departamento *</Label>
+                <Input className="mt-1" placeholder="Digite o departamento" value={deptQuery} onChange={e => { setDeptQuery(e.target.value); setForm(f => ({ ...f, department: e.target.value })); }} />
+              </div>
+              <div>
+                <Label>Gestor responsável *</Label>
+                <Input className="mt-1" placeholder="Digite o nome do gestor" value={managerQuery} onChange={e => {
+                  const v = e.target.value;
+                  setManagerQuery(v);
+                  const matched = managers.find(u => (u.full_name || '').toLowerCase().trim() === v.toLowerCase().trim());
+                  setForm(f => ({ ...f, manager_name: v, manager_email: matched ? matched.email : '', manager_id: matched ? matched.id : '', manager_phone: matched ? resolveUserPhone(matched) : '' }));
+                }} />
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label>WhatsApp do Colaborador</Label>
+                <Label>WhatsApp do Colaborador *</Label>
                 <Input className="mt-1" placeholder="(00) 00000-0000" value={form.collaborator_phone} onChange={e => setForm({ ...form, collaborator_phone: e.target.value })} />
               </div>
               <div>
-                <Label>WhatsApp do Gestor</Label>
+                <Label>WhatsApp do Gestor *</Label>
                 <Input className="mt-1" placeholder="(00) 00000-0000" value={form.manager_phone} onChange={e => setForm({ ...form, manager_phone: e.target.value })} />
               </div>
             </div>
