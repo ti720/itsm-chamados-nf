@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Camera, Paperclip, X, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
-import { generateExitProtocol, buildManagerNotification } from '@/lib/saidaUtils';
+import { generateExitProtocol } from '@/lib/saidaUtils';
 import CameraCapture from './CameraCapture';
 
 // Combobox simples: digita, pesquisa nos cadastros existentes e seleciona.
@@ -217,13 +217,6 @@ export default function ExitRequestForm({ user, onSubmitted }) {
         photo_url: photoUrl || null,
         status: 'aguardando_autorizacao',
       });
-      // Dispara automaticamente a mensagem de WhatsApp ao gestor (com o link de validação)
-      const href = buildManagerNotification(created);
-      if (href) {
-        window.open(href, '_blank', 'noopener,noreferrer');
-      } else {
-        toast({ title: 'Gestor sem telefone cadastrado. WhatsApp não aberto.', variant: 'destructive' });
-      }
       onSubmitted(created);
     } catch {
       toast({ title: 'Erro ao enviar solicitação', variant: 'destructive' });

@@ -38,6 +38,8 @@ export function publicPedidoFields(p, portariaPhone) {
     photo_url: p.photo_url,
     collaborator_phone: p.collaborator_phone,
     portaria_phone: portariaPhone,
+    collaborator_notified: !!p.collaborator_notified,
+    portaria_notified: !!p.portaria_notified,
   };
 }
 

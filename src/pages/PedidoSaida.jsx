@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,14 +8,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, DoorOpen, CheckCircle2, XCircle, MessageCircle, Clock, ShieldCheck, Loader2, ArrowLeft } from 'lucide-react';
+import { Plus, DoorOpen, CheckCircle2, XCircle, MessageCircle, ShieldCheck, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { nowManausISO, formatManausDateTime } from '@/lib/timeService';
 import ExitRequestForm from '@/components/saida/ExitRequestForm';
 import CollaboratorCsvUpload from '@/components/saida/CollaboratorCsvUpload';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
-  buildManagerNotification, buildCollaboratorApproved, buildCollaboratorRefused,
+  buildCollaboratorApproved, buildCollaboratorRefused,
   buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp, resolvePortariaPhone,
 } from '@/lib/saidaUtils';
 
@@ -121,6 +121,7 @@ function RequestCard({ req, role, onApprove, onRefuse }) {
 
 export default function PedidoSaida() {
   const { user } = useOutletContext();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const role = user?.role || 'user';
@@ -129,7 +130,6 @@ export default function PedidoSaida() {
   const canCreate = role === 'user' || role === 'manager';
 
   const [showForm, setShowForm] = useState(false);
-  const [created, setCreated] = useState(null);
   const [filter, setFilter] = useState('all');
   const [refuseTarget, setRefuseTarget] = useState(null);
   const [refuseReason, setRefuseReason] = useState('');
@@ -150,10 +150,8 @@ export default function PedidoSaida() {
 
   const visible = useMemo(() => {
     let list = requests;
-    if (isPortaria) {
-      // vê todos
-    } else if (isManager) {
-      list = requests.filter(r => r.manager_email === user?.email || r.collaborator_email === user?.email);
+    if (isPortaria || isManager) {
+      // portaria e gestores veem todos os pedidos
     } else {
       list = requests.filter(r => r.collaborator_email === user?.email);
     }
@@ -243,31 +241,7 @@ export default function PedidoSaida() {
     );
   };
 
-  // Painel de sucesso após criar (mostra link para notificar o gestor)
-  const CreatedPanel = () => {
-    if (!created) return null;
-    const mgrHref = buildManagerNotification(created);
-    return (
-      <Card className="border-amber-300 bg-amber-50">
-        <CardContent className="p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <Clock className="w-5 h-5 text-amber-600" />
-            <p className="font-semibold text-amber-800">Aguardando Autorização</p>
-          </div>
-          <p className="text-sm text-amber-700">
-            Pedido <span className="font-mono">#{created.protocol}</span> enviado para o gestor <strong>{created.manager_name}</strong>.
-            Informe o gestor pelo WhatsApp para agilizar a autorização:
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <WhatsAppButton href={mgrHref} label="Enviar ao Gestor (WhatsApp)" />
-            <Button variant="outline" size="sm" onClick={() => { setCreated(null); setShowForm(false); }}>Concluir</Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  };
-
-  const filters = [
+const filters = [
     { key: 'all', label: 'Todas' },
     { key: 'aguardando_autorizacao', label: 'Aguardando' },
     { key: 'autorizada', label: 'Autorizadas' },
@@ -281,8 +255,8 @@ export default function PedidoSaida() {
           <DoorOpen className="w-5 h-5 text-primary" /> Pedido de Saída
         </h1>
         <div className="flex flex-wrap gap-3 items-center">
-          {isManager && !showForm && !created && <CollaboratorCsvUpload />}
-          {canCreate && !showForm && !created && (
+          {isManager && !showForm && <CollaboratorCsvUpload />}
+          {canCreate && !showForm && (
             <Button onClick={() => setShowForm(true)} className="gap-2">
               <Plus className="w-4 h-4" /> Nova Solicitação de Saída
             </Button>
@@ -290,14 +264,12 @@ export default function PedidoSaida() {
         </div>
       </div>
 
-      {created && <CreatedPanel />}
-
-      {showForm && !created && (
+      {showForm && (
         <>
           <Button variant="ghost" size="sm" onClick={() => setShowForm(false)} className="gap-1">
             <ArrowLeft className="w-4 h-4" /> Voltar
           </Button>
-          <ExitRequestForm user={user} onSubmitted={(c) => setCreated(c)} />
+          <ExitRequestForm user={user} onSubmitted={() => { setShowForm(false); navigate('/'); }} />
         </>
       )}
 

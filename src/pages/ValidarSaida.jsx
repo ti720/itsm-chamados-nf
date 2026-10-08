@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { DoorOpen, CheckCircle2, XCircle, ShieldCheck, Loader2, ArrowLeft, MessageCircle } from 'lucide-react';
+import { DoorOpen, CheckCircle2, XCircle, ShieldCheck, Loader2, ArrowLeft, MessageCircle, Check } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { formatManausDateTime } from '@/lib/timeService';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
   buildCollaboratorApproved, buildCollaboratorRefused,
-  buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp,
+  buildPortariaApproved, buildPortariaRefused,
 } from '@/lib/saidaUtils';
 
 // Página pública de validação de Pedido de Saída (acessada via link enviado ao gestor).
@@ -26,26 +26,6 @@ function StatusPill({ status }) {
   );
 }
 
-function WhatsAppButton({ href, label, tone }) {
-  if (!href) {
-    return (
-      <Button variant="outline" size="sm" disabled className="gap-2 opacity-50">
-        <MessageCircle className="w-4 h-4" /> {label} (sem telefone)
-      </Button>
-    );
-  }
-  const toneClass = tone === 'green'
-    ? 'border-green-300 text-green-700 hover:bg-green-50'
-    : 'border-red-300 text-red-700 hover:bg-red-50';
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      <Button variant="outline" size="sm" className={`gap-2 ${toneClass}`}>
-        <MessageCircle className="w-4 h-4" /> {label}
-      </Button>
-    </a>
-  );
-}
-
 export default function ValidarSaida() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -56,7 +36,7 @@ export default function ValidarSaida() {
   const [refuseOpen, setRefuseOpen] = useState(false);
   const [refuseReason, setRefuseReason] = useState('');
   const [deciding, setDeciding] = useState(false);
-  const [lastDecision, setLastDecision] = useState(null);
+  const [notifying, setNotifying] = useState(null); // 'collaborator' | 'portaria'
 
   useEffect(() => {
     let active = true;
@@ -69,6 +49,7 @@ export default function ValidarSaida() {
   }, [id]);
 
   const isPending = req?.status === 'aguardando_autorizacao';
+  const isDecided = req?.status === 'autorizada' || req?.status === 'recusada';
 
   const decide = async (status) => {
     if (!req) return;
@@ -86,14 +67,8 @@ export default function ValidarSaida() {
       if (res.status >= 400 || res.data?.error) {
         toast({ title: res.data?.error || 'Erro ao processar decisão', variant: 'destructive' });
       } else {
-        const pedido = res.data?.pedido || res.data;
-        setReq(pedido);
-        setLastDecision(pedido);
-        const hrefs = status === 'autorizada'
-          ? [buildCollaboratorApproved(pedido), buildPortariaApproved(pedido)]
-          : [buildCollaboratorRefused(pedido), buildPortariaRefused(pedido)];
-        dispatchWhatsApp(hrefs);
-        toast({ title: status === 'autorizada' ? '✅ Saída aprovada — WhatsApps disparados' : '🔴 Saída recusada — WhatsApps disparados' });
+        setReq(res.data?.pedido || res.data);
+        toast({ title: status === 'autorizada' ? '✅ Saída aprovada' : '🔴 Saída recusada' });
         setRefuseOpen(false);
         setRefuseReason('');
       }
@@ -101,6 +76,30 @@ export default function ValidarSaida() {
       toast({ title: 'Erro ao processar decisão', variant: 'destructive' });
     }
     setDeciding(false);
+  };
+
+  // Envia o resultado (WhatsApp) e registra no próprio pedido que a comunicação foi feita.
+  const sendTo = async (target) => {
+    if (!req) return;
+    const href = req.status === 'autorizada'
+      ? (target === 'collaborator' ? buildCollaboratorApproved(req) : buildPortariaApproved(req))
+      : (target === 'collaborator' ? buildCollaboratorRefused(req) : buildPortariaRefused(req));
+    setNotifying(target);
+    try {
+      if (href) {
+        window.open(href, '_blank', 'noopener,noreferrer');
+      } else {
+        toast({ title: 'Telefone não cadastrado para este destinatário.', variant: 'destructive' });
+      }
+      const res = await base44.functions.invoke('decidePedidoSaida', { id, notify: target });
+      if (!(res.status >= 400 || res.data?.error)) {
+        setReq(res.data?.pedido || res.data);
+        toast({ title: target === 'collaborator' ? ' Colaborador notificado.' : ' Portaria notificada.' });
+      }
+    } catch {
+      toast({ title: 'Erro ao registrar comunicação', variant: 'destructive' });
+    }
+    setNotifying(null);
   };
 
   if (loading) {
@@ -119,46 +118,6 @@ export default function ValidarSaida() {
             <CardContent className="p-10 text-center text-muted-foreground text-sm">
               <DoorOpen className="w-10 h-10 mx-auto mb-2 opacity-40" />
               Pedido de saída não encontrado ou o link é inválido.
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  // Tela de sucesso após a decisão — limpa o conteúdo.
-  if (lastDecision) {
-    const approved = lastDecision.status === 'autorizada';
-    return (
-      <div className="min-h-screen bg-background p-4 flex items-center justify-center">
-        <div className="max-w-3xl w-full space-y-6">
-          <Card className={approved ? 'border-green-300 bg-green-50' : 'border-red-300 bg-red-50'}>
-            <CardContent className="p-8 text-center space-y-4">
-              {approved
-                ? <CheckCircle2 className="w-14 h-14 text-green-600 mx-auto" />
-                : <XCircle className="w-14 h-14 text-red-600 mx-auto" />}
-              <h2 className="text-xl font-bold">
-                {approved ? 'Saída Aprovada!' : 'Saída Recusada'}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Pedido <span className="font-mono">#{lastDecision.protocol}</span> — {lastDecision.collaborator_name}.<br />
-                As notificações de WhatsApp foram disparadas para o colaborador e a portaria.
-              </p>
-              <div className="flex flex-wrap gap-2 justify-center pt-2">
-                <WhatsAppButton
-                  href={approved ? buildCollaboratorApproved(lastDecision) : buildCollaboratorRefused(lastDecision)}
-                  label="Reenviar ao Colaborador"
-                  tone={approved ? 'green' : 'red'}
-                />
-                <WhatsAppButton
-                  href={approved ? buildPortariaApproved(lastDecision) : buildPortariaRefused(lastDecision)}
-                  label="Reenviar à Portaria"
-                  tone={approved ? 'green' : 'red'}
-                />
-              </div>
-              <Button variant="outline" size="sm" className="gap-1 mt-2" onClick={() => navigate('/')}>
-                <ArrowLeft className="w-4 h-4" /> Concluir
-              </Button>
             </CardContent>
           </Card>
         </div>
@@ -218,6 +177,7 @@ export default function ValidarSaida() {
               </div>
             )}
 
+            {/* Ações de decisão — permanece na mesma tela após decidir */}
             {isPending && (
               <div className="flex flex-wrap gap-2 pt-2">
                 <Button className="bg-green-600 hover:bg-green-700 gap-2" disabled={deciding} onClick={() => decide('autorizada')}>
@@ -226,6 +186,43 @@ export default function ValidarSaida() {
                 <Button variant="outline" className="border-red-300 text-red-700 hover:bg-red-50 gap-2" disabled={deciding} onClick={() => setRefuseOpen(true)}>
                   <XCircle className="w-4 h-4" /> Recusar entrada/saída
                 </Button>
+              </div>
+            )}
+
+            {/* Botões de comunicação habilitados imediatamente após a decisão */}
+            {isDecided && (
+              <div className="pt-2 space-y-3">
+                <p className="text-xs text-muted-foreground">Comunique o resultado ao colaborador e à portaria:</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="gap-2"
+                    disabled={notifying === 'collaborator'}
+                    onClick={() => sendTo('collaborator')}
+                  >
+                    {notifying === 'collaborator'
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : req.collaborator_notified
+                        ? <Check className="w-4 h-4 text-green-300" />
+                        : <MessageCircle className="w-4 h-4" />}
+                    Enviar para o Colaborador
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="gap-2"
+                    disabled={notifying === 'portaria'}
+                    onClick={() => sendTo('portaria')}
+                  >
+                    {notifying === 'portaria'
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : req.portaria_notified
+                        ? <Check className="w-4 h-4 text-green-600" />
+                        : <MessageCircle className="w-4 h-4" />}
+                    Enviar para a Portaria
+                  </Button>
+                  <Button variant="ghost" size="sm" className="gap-1" onClick={() => navigate('/')}>
+                    <ArrowLeft className="w-4 h-4" /> Concluir
+                  </Button>
+                </div>
               </div>
             )}
           </CardContent>

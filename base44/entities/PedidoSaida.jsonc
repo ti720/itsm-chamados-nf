@@ -97,6 +97,16 @@
     "refusal_reason": {
       "type": "string",
       "description": "Motivo da recusa"
+    },
+    "collaborator_notified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o resultado foi comunicado ao colaborador"
+    },
+    "portaria_notified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o resultado foi comunicado \u00e0 portaria"
     }
   },
   "required": [
