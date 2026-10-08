@@ -101,7 +101,6 @@
   },
   "required": [
     "collaborator_name",
-    "manager_email",
     "exit_date",
     "exit_time",
     "reason",

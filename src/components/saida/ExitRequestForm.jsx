@@ -195,7 +195,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.collaborator_name || !form.department || !form.manager_name || !form.manager_email || !form.collaborator_phone || !form.manager_phone || !form.exit_date || !form.exit_time || !form.reason) {
+    if (!form.collaborator_name || !form.department || !form.manager_name || !form.collaborator_phone || !form.manager_phone || !form.exit_date || !form.exit_time || !form.reason) {
       toast({ title: 'Preencha todos os campos obrigatórios do solicitante', variant: 'destructive' });
       return;
     }
@@ -248,12 +248,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
               </div>
               <div>
                 <Label>Gestor responsável *</Label>
-                <Input className="mt-1" placeholder="Digite o nome do gestor" value={managerQuery} onChange={e => {
-                  const v = e.target.value;
-                  setManagerQuery(v);
-                  const matched = managers.find(u => (u.full_name || '').toLowerCase().trim() === v.toLowerCase().trim());
-                  setForm(f => ({ ...f, manager_name: v, manager_email: matched ? matched.email : '', manager_id: matched ? matched.id : '', manager_phone: matched ? resolveUserPhone(matched) : '' }));
-                }} />
+                <Input className="mt-1" placeholder="Digite o nome do gestor" value={managerQuery} onChange={e => { setManagerQuery(e.target.value); setForm(f => ({ ...f, manager_name: e.target.value })); }} />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
