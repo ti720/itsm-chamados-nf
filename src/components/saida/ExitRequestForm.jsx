@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Camera, Paperclip, X, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { generateExitProtocol, buildManagerNotification } from '@/lib/saidaUtils';
+import CameraCapture from './CameraCapture';
 
 // Combobox simples: digita, pesquisa nos cadastros existentes e seleciona.
 function Autocomplete({ label, inputValue, onInputChange, onPick, suggestions, getLabel, getSub, placeholder, required }) {
@@ -180,6 +181,18 @@ export default function ExitRequestForm({ user, onSubmitted }) {
     if (fileRef.current) fileRef.current.value = '';
   };
 
+  const handleFile = async (file) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      setPhotoUrl(file_url);
+    } catch {
+      toast({ title: 'Erro ao enviar foto', variant: 'destructive' });
+    }
+    setUploading(false);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.collaborator_name || !form.department || !form.manager_name || !form.manager_email || !form.collaborator_phone || !form.manager_phone || !form.exit_date || !form.exit_time || !form.reason) {
@@ -301,11 +314,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
           <div>
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Foto</h3>
             <div className="flex flex-wrap gap-3 items-start">
-              <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/50 hover:bg-muted/50 transition-all">
-                <Camera className="w-5 h-5 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">Capturar foto</span>
-                <input ref={fileRef} type="file" accept="image/*" capture="user" className="hidden" onChange={handlePhoto} />
-              </label>
+              <CameraCapture onCapture={handleFile} />
               <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/50 hover:bg-muted/50 transition-all">
                 <Paperclip className="w-5 h-5 text-muted-foreground" />
                 <span className="text-sm text-muted-foreground">Anexar foto</span>
