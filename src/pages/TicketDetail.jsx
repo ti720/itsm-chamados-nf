@@ -113,15 +113,18 @@ export default function TicketDetail() {
       message: `📋 Status alterado para: ${statusLabels[newStatus]} por ${user?.full_name}`,
     });
     await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'alterado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: newStatus, technician_name: ticket?.technician_name, details: `Status alterado para: ${statusLabels[newStatus]}` });
+    // E-mail de encerramento ao solicitante — somente quando o chamado é encerrado
+    if (closedStatuses.includes(newStatus)) {
+      await sendClosureEmail(newStatus, user?.full_name);
+    }
   };
 
-  // Helper: send closure email to requester
-  const sendClosureEmail = async (ticketData, closedByLabel, reason = null) => {
-    if (!ticketData?.user_email) return;
-    const dateFormatted = formatManausDateTime();
-    const subject = `✅ Chamado #${ticketData.protocol} encerrado — ${ticketData.title}`;
-    const body = `Olá, ${ticketData.user_name}!\n\nSeu chamado foi encerrado.\n\n📌 Título: ${ticketData.title}\n🔢 Protocolo: #${ticketData.protocol}\n📋 Status: Encerrado\n👤 Encerrado por: ${closedByLabel}\n📅 Data: ${dateFormatted}${reason ? `\n📝 Motivo: ${reason}` : ''}${ticketData.technician_name ? `\n🔧 Técnico responsável: ${ticketData.technician_name}` : ''}\n\nCaso precise de mais suporte, abra um novo chamado.\n\nAtenciosamente,\nEquipe de Suporte TI — NORTEFILM`;
-    await base44.integrations.Core.SendEmail({ to: ticketData.user_email, subject, body }).catch(() => {});
+  // Helper: envia o e-mail de encerramento ao solicitante (somente no encerramento),
+  // de forma confiável via função de backend.
+  const sendClosureEmail = async (status, closedByLabel, reason = null) => {
+    try {
+      await base44.functions.invoke('notifyTicketClosed', { ticketId, status, closedByLabel, reason });
+    } catch (e) {}
   };
 
   // User closes their own ticket
@@ -170,7 +173,7 @@ export default function TicketDetail() {
     }
 
     // Send closure email to requester
-    await sendClosureEmail(ticket, user?.full_name + ' (usuário)', reason);
+    await sendClosureEmail('encerrado_usuario', user?.full_name + ' (usuário)', reason);
 
     await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'encerrado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'encerrado_usuario', technician_name: ticket?.technician_name, details: reason || 'Encerrado pelo usuário' });
 
@@ -229,7 +232,7 @@ export default function TicketDetail() {
       message: `🔴 Chamado ENCERRADO pelo técnico ${user?.full_name} em ${formatManausDateTime(now)}`,
     });
     // Send closure email to requester
-    await sendClosureEmail(ticket, user?.full_name + ' (técnico)');
+    await sendClosureEmail('encerrado_tecnico', user?.full_name + ' (técnico)');
 
     await logAudit({ resource_type: 'ticket', resource_id: ticketId, resource_title: ticket?.title, resource_protocol: ticket?.protocol, action: 'encerrado', actor: user, sector: ticket?.sector, category: ticket?.category, priority: ticket?.priority, status_before: ticket?.status, status_after: 'encerrado_tecnico', technician_name: user?.full_name, details: 'Encerrado pelo técnico' });
 
@@ -325,7 +328,7 @@ export default function TicketDetail() {
     await base44.entities.Ticket.update(ticketId, { status: 'encerrado', closed_at: new Date().toISOString() });
 
     // Send closure email to requester
-    await sendClosureEmail(ticket, 'avaliação do usuário');
+    await sendClosureEmail('encerrado', 'avaliação do usuário');
 
     queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
     queryClient.invalidateQueries({ queryKey: ['ticket-rating', ticketId] });
