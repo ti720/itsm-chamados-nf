@@ -15,7 +15,8 @@ export default async function(req) {
 
     // Lista todos os usuários como service role (contorna restrição de admin)
     const allUsers = await base44.asServiceRole.entities.User.list();
-    const recipients = allUsers.filter(u => u.role === 'technician' || u.role === 'manager');
+    // Notificação exclusiva ao Gestor de TI em toda abertura de chamado.
+    const recipients = allUsers.filter(u => u.role === 'manager');
 
     const priorityText = { baixa: 'Baixa', media: 'Média', alta: 'Alta', critica: '🚨 Crítica' };
     const categoryText = {
