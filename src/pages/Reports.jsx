@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { categoryLabels, priorityLabels, statusLabels } from '@/lib/ticketUtils';
 import { manausDateOnly } from '@/lib/timeService';
 import { FileText, Download, Calendar } from 'lucide-react';
-import { format, subDays, startOfWeek, startOfMonth, isAfter, isSameDay, parseISO } from 'date-fns';
+import { format, subDays, subMonths, subYears, isAfter, isSameDay, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 function generateReport(tickets, ratings) {
@@ -97,7 +97,7 @@ function DataTable({ title, data, labelMap }) {
 }
 
 export default function Reports() {
-  const [period, setPeriod] = useState('diario');
+  const [period, setPeriod] = useState('30d');
   const [specificDate, setSpecificDate] = useState(manausDateOnly());
   const { data: allTickets = [] } = useQuery({
     queryKey: ['report-tickets'],
@@ -117,9 +117,9 @@ export default function Reports() {
     filtered = allTickets.filter(t => isSameDay(new Date(t.created_date), target));
     filteredRatings = allRatings.filter(r => isSameDay(new Date(r.created_date), target));
   } else {
-    const cutoff = period === 'diario' ? subDays(now, 1)
-      : period === 'semanal' ? startOfWeek(now, { locale: ptBR })
-      : startOfMonth(now);
+    const cutoff = period === '30d' ? subDays(now, 30)
+      : period === '6m' ? subMonths(now, 6)
+      : subYears(now, 10);
     filtered = allTickets.filter(t => isAfter(new Date(t.created_date), cutoff));
     filteredRatings = allRatings.filter(r => isAfter(new Date(r.created_date), cutoff));
   }
@@ -128,7 +128,7 @@ export default function Reports() {
 
   const handleExport = () => {
     const lines = [
-      `Relatório ${period === 'diario' ? 'Diário' : period === 'semanal' ? 'Semanal' : period === 'mensal' ? 'Mensal' : `Dia ${format(parseISO(specificDate), 'dd/MM/yyyy')}`} - Gerado em ${format(now, 'dd/MM/yyyy')}`,
+      `Relatório ${period === '30d' ? 'Últimos 30 dias' : period === '6m' ? 'Últimos 6 meses' : period === '10a' ? 'Últimos 10 anos' : `Dia ${format(parseISO(specificDate), 'dd/MM/yyyy')}`} - Gerado em ${format(now, 'dd/MM/yyyy')}`,
       `Total de chamados: ${report.total}`,
       `Pendentes: ${report.pendingCount}`,
       `Críticos: ${report.criticalCount}`,
@@ -167,9 +167,9 @@ export default function Reports() {
 
       <div className="inline-flex flex-wrap rounded-lg bg-muted p-1 gap-1">
         {[
-          { value: 'diario', label: 'Diário' },
-          { value: 'semanal', label: 'Semanal' },
-          { value: 'mensal', label: 'Mensal' },
+          { value: '30d', label: '30 dias' },
+          { value: '6m', label: '6 meses' },
+          { value: '10a', label: '10 anos' },
           { value: 'especifico', label: 'Específico' },
         ].map(({ value, label }) => (
           <button
