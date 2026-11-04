@@ -97,8 +97,9 @@ function DataTable({ title, data, labelMap }) {
 }
 
 export default function Reports() {
-  const [period, setPeriod] = useState('30d');
-  const [specificDate, setSpecificDate] = useState(manausDateOnly());
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [category, setCategory] = useState('todos');
   const { data: allTickets = [] } = useQuery({
     queryKey: ['report-tickets'],
     queryFn: () => base44.entities.Ticket.list('-created_date', 1000),
@@ -109,26 +110,36 @@ export default function Reports() {
   });
 
   const now = new Date();
-  let filtered, filteredRatings;
 
-  if (period === 'especifico' && specificDate) {
-    // Filtra pelo dia exato no fuso GMT-4 (America/Manaus)
-    const target = parseISO(specificDate);
-    filtered = allTickets.filter(t => isSameDay(new Date(t.created_date), target));
-    filteredRatings = allRatings.filter(r => isSameDay(new Date(r.created_date), target));
-  } else {
-    const cutoff = period === '30d' ? subDays(now, 30)
-      : period === '6m' ? subMonths(now, 6)
-      : subYears(now, 10);
-    filtered = allTickets.filter(t => isAfter(new Date(t.created_date), cutoff));
-    filteredRatings = allRatings.filter(r => isAfter(new Date(r.created_date), cutoff));
-  }
+  // Data no fuso GMT-4 (America/Manaus) no formato YYYY-MM-DD
+  const toManausDate = (val) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Manaus',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date(val));
 
-  const report = useMemo(() => generateReport(filtered, filteredRatings), [filtered, filteredRatings]);
+  const filtered = allTickets.filter(t => {
+    const d = toManausDate(t.created_date);
+    if (startDate && d < startDate) return false;
+    if (endDate && d > endDate) return false;
+    if (category !== 'todos' && t.category !== category) return false;
+    return true;
+  });
+
+  const filteredTicketIds = new Set(filtered.map(t => t.id));
+  const filteredRatings = allRatings.filter(r => {
+    const d = toManausDate(r.created_date);
+    if (startDate && d < startDate) return false;
+    if (endDate && d > endDate) return false;
+    if (category !== 'todos' && !filteredTicketIds.has(r.ticket_id)) return false;
+    return true;
+  });
+
+  const report = useMemo(() => generateReport(filtered, filteredRatings), [allTickets, allRatings, startDate, endDate, category]);
 
   const handleExport = () => {
     const lines = [
-      `Relatório ${period === '30d' ? 'Últimos 30 dias' : period === '6m' ? 'Últimos 6 meses' : period === '10a' ? 'Últimos 10 anos' : `Dia ${format(parseISO(specificDate), 'dd/MM/yyyy')}`} - Gerado em ${format(now, 'dd/MM/yyyy')}`,
+      `Relatório ${startDate || endDate ? `De ${startDate ? format(parseISO(startDate), 'dd/MM/yyyy') : 'início'} a ${endDate ? format(parseISO(endDate), 'dd/MM/yyyy') : 'hoje'}` : 'Todo o período'} — ${category === 'todos' ? 'Todos os tipos' : (categoryLabels[category] || category)} - Gerado em ${format(now, 'dd/MM/yyyy')}`,
       `Total de chamados: ${report.total}`,
       `Pendentes: ${report.pendingCount}`,
       `Críticos: ${report.criticalCount}`,
@@ -151,7 +162,7 @@ export default function Reports() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `relatorio_${period}_${format(now, 'yyyyMMdd')}.txt`;
+    a.download = `relatorio_${startDate || 'inicio'}_${endDate || 'hoje'}_${format(now, 'yyyyMMdd')}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -165,46 +176,56 @@ export default function Reports() {
         </Button>
       </div>
 
-      <div className="inline-flex flex-wrap rounded-lg bg-muted p-1 gap-1">
-        {[
-          { value: '30d', label: '30 dias' },
-          { value: '6m', label: '6 meses' },
-          { value: '10a', label: '10 anos' },
-          { value: 'especifico', label: 'Específico' },
-        ].map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setPeriod(value)}
-            className={cn(
-              'px-4 py-1.5 rounded-md text-sm font-medium transition-colors',
-              period === value
-                ? 'bg-card text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">De</label>
+          <input
+            type="date"
+            value={startDate}
+            max={endDate || manausDateOnly()}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="h-9 rounded-md border border-input bg-card px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">Até</label>
+          <input
+            type="date"
+            value={endDate}
+            min={startDate || undefined}
+            max={manausDateOnly()}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="h-9 rounded-md border border-input bg-card px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">Tipo de chamado</label>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="h-9 rounded-md border border-input bg-card px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
           >
-            {label}
-          </button>
-        ))}
+            <option value="todos">Todos os tipos</option>
+            {Object.entries(categoryLabels).map(([key, label]) => (
+              <option key={key} value={key}>{label}</option>
+            ))}
+          </select>
+        </div>
+
+        {(startDate || endDate || category !== 'todos') && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => { setStartDate(''); setEndDate(''); setCategory('todos'); }}
+          >
+            Limpar filtros
+          </Button>
+        )}
       </div>
 
-      {period === 'especifico' && (
-        <div className="mt-4 flex items-center gap-2">
-          <span className="text-sm font-medium">Data:</span>
-          <div className="relative">
-            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-            <input
-              type="date"
-              value={specificDate}
-              max={manausDateOnly()}
-              onChange={(e) => setSpecificDate(e.target.value)}
-              className="h-9 rounded-md border border-input bg-card pl-9 pr-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="mt-4">
+      <div>
         <ReportTable report={report} />
       </div>
     </div>
