@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { categoryLabels, priorityLabels, statusLabels } from '@/lib/ticketUtils';
 import { manausDateOnly } from '@/lib/timeService';
 import { FileText, Download, Calendar } from 'lucide-react';
@@ -165,30 +165,48 @@ export default function Reports() {
         </Button>
       </div>
 
-      <Tabs value={period} onValueChange={setPeriod}>
-        <TabsList>
-          <TabsTrigger value="diario">Diário</TabsTrigger>
-          <TabsTrigger value="semanal">Semanal</TabsTrigger>
-          <TabsTrigger value="mensal">Mensal</TabsTrigger>
-          <TabsTrigger value="especifico">Específico</TabsTrigger>
-        </TabsList>
-        {period === 'especifico' && (
-          <div className="mt-4 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">Data:</span>
+      <div className="inline-flex flex-wrap rounded-lg bg-muted p-1 gap-1">
+        {[
+          { value: 'diario', label: 'Diário' },
+          { value: 'semanal', label: 'Semanal' },
+          { value: 'mensal', label: 'Mensal' },
+          { value: 'especifico', label: 'Específico' },
+        ].map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setPeriod(value)}
+            className={cn(
+              'px-4 py-1.5 rounded-md text-sm font-medium transition-colors',
+              period === value
+                ? 'bg-card text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {period === 'especifico' && (
+        <div className="mt-4 flex items-center gap-2">
+          <span className="text-sm font-medium">Data:</span>
+          <div className="relative">
+            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <input
               type="date"
               value={specificDate}
               max={manausDateOnly()}
               onChange={(e) => setSpecificDate(e.target.value)}
-              className="h-9 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-9 rounded-md border border-input bg-card pl-9 pr-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
-        )}
-        <TabsContent value={period} className="mt-4">
-          <ReportTable report={report} />
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
+
+      <div className="mt-4">
+        <ReportTable report={report} />
+      </div>
     </div>
   );
 }
