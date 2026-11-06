@@ -17,14 +17,30 @@ let serverOffset = 0;
 let lastSyncAt = 0;
 let lastSyncStatus = 'pending'; // 'pending' | 'synced' | 'error'
 
+const MAX_OFFSET_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * As APIs devolvem a hora de parede de Manaus (ex: "2026-11-06T15:52:00.1234567")
+ * sem fuso. Sem o offset explícito o navegador interpreta como hora do dispositivo,
+ * o que deslocava o relógio em horas. Aqui fixamos o offset -04:00.
+ */
+function parseManausWallClock(value) {
+  if (!value) return null;
+  const trimmed = String(value).trim().replace(/(\.\d{3})\d+/, '$1');
+  const withOffset = /(Z|[+-]\d{2}:?\d{2})$/.test(trimmed) ? trimmed : `${trimmed}-04:00`;
+  const date = new Date(withOffset);
+  return isNaN(date.getTime()) ? null : date;
+}
+
 const TIME_API_SOURCES = [
   {
-    url: 'https://timeapi.io/api/Time/current/zone?timeZone=America/Manaus',
-    parse: (data) => (data.dateTime ? new Date(data.dateTime) : null),
+    url: 'https://worldtimeapi.org/api/timezone/America/Manaus',
+    parse: (data) =>
+      typeof data.unixtime === 'number' ? new Date(data.unixtime * 1000) : parseManausWallClock(data.datetime),
   },
   {
-    url: 'https://worldtimeapi.org/api/timezone/America/Manaus',
-    parse: (data) => (data.datetime ? new Date(data.datetime) : null),
+    url: 'https://timeapi.io/api/Time/current/zone?timeZone=America/Manaus',
+    parse: (data) => parseManausWallClock(data.dateTime),
   },
 ];
 
@@ -43,7 +59,10 @@ export async function syncTime() {
       const data = await res.json();
       const serverInstant = source.parse(data);
       if (serverInstant && !isNaN(serverInstant.getTime())) {
-        serverOffset = serverInstant.getTime() - Date.now();
+        const diff = serverInstant.getTime() - Date.now();
+        // Ignora leituras absurdas; mantém o relógio do dispositivo em caso de erro.
+        if (!Number.isFinite(diff) || Math.abs(diff) > MAX_OFFSET_MS) continue;
+        serverOffset = diff;
         lastSyncAt = Date.now();
         lastSyncStatus = 'synced';
         return true;
