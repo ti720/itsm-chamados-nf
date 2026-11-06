@@ -269,7 +269,9 @@ const filters = [
           <Button variant="ghost" size="sm" onClick={() => setShowForm(false)} className="gap-1">
             <ArrowLeft className="w-4 h-4" /> Voltar
           </Button>
-          <ExitRequestForm user={user} onSubmitted={() => { setShowForm(false); navigate('/'); }} />
+          <div className="form-normal">
+            <ExitRequestForm user={user} onSubmitted={() => { setShowForm(false); navigate('/'); }} />
+          </div>
         </>
       )}
 
