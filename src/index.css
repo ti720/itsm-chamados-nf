@@ -86,6 +86,11 @@
   }
 }
 
+/* Interface ampliada 3x — aplicada somente à conta "nortefilm teste" */
+html.ui-xl {
+  font-size: 48px;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

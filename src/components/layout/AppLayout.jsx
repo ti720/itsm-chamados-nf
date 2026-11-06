@@ -20,6 +20,13 @@ export default function AppLayout() {
     setSidebarOpen(false);
   }, [location.pathname]);
 
+  // Interface ampliada (3x) apenas para a conta de teste
+  useEffect(() => {
+    const isBigUIUser = user?.email === 'nortefilmteste@nortefilm.com.br';
+    document.documentElement.classList.toggle('ui-xl', isBigUIUser);
+    return () => document.documentElement.classList.remove('ui-xl');
+  }, [user?.email]);
+
   // Sincroniza relógio com servidor NTP oficial ao iniciar o app
   useEffect(() => {
     syncTime();
