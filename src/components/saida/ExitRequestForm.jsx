@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Camera, Paperclip, X, Send } from 'lucide-react';
+import { Loader2, Camera, Paperclip, X, Send, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
-import { generateExitProtocol } from '@/lib/saidaUtils';
+import { generateExitProtocol, buildManagerNotification, dispatchWhatsApp } from '@/lib/saidaUtils';
 import CameraCapture from './CameraCapture';
 
 // Combobox simples: digita, pesquisa nos cadastros existentes e seleciona.
@@ -58,6 +58,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
   const fileRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [sent, setSent] = useState(null);
   const [photoUrl, setPhotoUrl] = useState('');
   const [collabQuery, setCollabQuery] = useState(user?.full_name || '');
   const [deptQuery, setDeptQuery] = useState('');
@@ -217,12 +218,44 @@ export default function ExitRequestForm({ user, onSubmitted }) {
         photo_url: photoUrl || null,
         status: 'aguardando_autorizacao',
       });
-      onSubmitted(created);
+      // A comunicação com o gestor é feita exclusivamente via WhatsApp
+      dispatchWhatsApp([buildManagerNotification(created)]);
+      setSent(created);
     } catch {
       toast({ title: 'Erro ao enviar solicitação', variant: 'destructive' });
     }
     setLoading(false);
   };
+
+  if (sent) {
+    const waHref = buildManagerNotification(sent);
+    return (
+      <Card>
+        <CardContent className="p-8 text-center space-y-4">
+          <CheckCircle2 className="w-12 h-12 text-green-600 mx-auto" />
+          <div className="space-y-1">
+            <p className="font-semibold">Solicitação enviada para autorização</p>
+            <p className="text-sm text-muted-foreground">
+              Protocolo #{sent.protocol} · Gestor: {sent.manager_name}
+            </p>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            A comunicação com o gestor é feita pelo WhatsApp. Se a janela não abriu, use o botão abaixo.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2 justify-center">
+            <a href={waHref} target="_blank" rel="noopener noreferrer">
+              <Button type="button" className="w-full bg-green-600 hover:bg-green-700 gap-2">
+                <MessageCircle className="w-4 h-4" /> Enviar para o Gestor (WhatsApp)
+              </Button>
+            </a>
+            <Button type="button" variant="outline" onClick={() => onSubmitted(sent)}>
+              Concluir
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
