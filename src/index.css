@@ -86,40 +86,89 @@
   }
 }
 
-/* Interface ampliada — aplicada somente à conta "nortefilm teste"
-   Escala adaptada ao tamanho da tela (celular / tablet / notebook) */
+/* Interface ampliada — aplicada somente à conta "nortefilm teste".
+   Amplia textos e controles (sem escalar espaçamentos/larguras) para o layout não quebrar. */
 html.ui-xl {
-  font-size: 20px;
-}
-html.ui-xl .form-normal {
-  zoom: 0.8;
-  width: 125%;
+  --ui-fs: 1.3;
 }
 
 @media (min-width: 768px) {
   html.ui-xl {
-    font-size: 28px;
-  }
-  html.ui-xl .form-normal {
-    zoom: 0.57143;
-    width: 175%;
+    --ui-fs: 1.5;
   }
 }
 
 @media (min-width: 1280px) {
   html.ui-xl {
-    font-size: 48px;
-  }
-  html.ui-xl .form-normal {
-    zoom: 0.33333;
-    width: 300%;
+    --ui-fs: 2;
   }
 }
 
-/* No modo ampliado a barra lateral não cresce junto com os textos */
+html.ui-xl body,
+html.ui-xl p,
+html.ui-xl span,
+html.ui-xl a,
+html.ui-xl label,
+html.ui-xl li,
+html.ui-xl td,
+html.ui-xl th,
+html.ui-xl button,
+html.ui-xl input,
+html.ui-xl textarea,
+html.ui-xl select {
+  font-size: calc(0.875rem * var(--ui-fs)) !important;
+  line-height: 1.35;
+}
+
+html.ui-xl h1 {
+  font-size: calc(1.25rem * var(--ui-fs)) !important;
+  line-height: 1.2;
+}
+
+html.ui-xl h2,
+html.ui-xl h3,
+html.ui-xl h4 {
+  font-size: calc(1rem * var(--ui-fs)) !important;
+  line-height: 1.25;
+}
+
+html.ui-xl button,
+html.ui-xl input,
+html.ui-xl select {
+  min-height: 44px;
+}
+
+html.ui-xl textarea {
+  min-height: 80px;
+}
+
+/* Formulário de preenchimento permanece no tamanho normal */
+html.ui-xl .form-normal.form-normal,
+html.ui-xl .form-normal.form-normal * {
+  font-size: 16px !important;
+  line-height: 1.4;
+}
+
+html.ui-xl .form-normal button,
+html.ui-xl .form-normal input,
+html.ui-xl .form-normal select {
+  min-height: 36px;
+}
+
+html.ui-xl .form-normal textarea {
+  min-height: 60px;
+}
+
+/* No modo ampliado a barra lateral precisa de um pouco mais de largura */
 @media (min-width: 1024px) {
   html.ui-xl .app-sidebar {
-    width: 440px;
+    width: 360px;
+  }
+}
+
+@media (min-width: 1280px) {
+  html.ui-xl .app-sidebar {
+    width: 420px;
   }
 }
 
