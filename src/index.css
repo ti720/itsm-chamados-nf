@@ -86,15 +86,41 @@
   }
 }
 
-/* Interface ampliada 3x — aplicada somente à conta "nortefilm teste" */
+/* Interface ampliada — aplicada somente à conta "nortefilm teste"
+   Escala adaptada ao tamanho da tela (celular / tablet / notebook) */
 html.ui-xl {
-  font-size: 48px;
+  font-size: 20px;
+}
+html.ui-xl .form-normal {
+  zoom: 0.8;
+  width: 125%;
 }
 
-/* Formulário de preenchimento permanece no tamanho normal */
-html.ui-xl .form-normal {
-  zoom: 0.33333;
-  width: 300%;
+@media (min-width: 768px) {
+  html.ui-xl {
+    font-size: 28px;
+  }
+  html.ui-xl .form-normal {
+    zoom: 0.57143;
+    width: 175%;
+  }
+}
+
+@media (min-width: 1280px) {
+  html.ui-xl {
+    font-size: 48px;
+  }
+  html.ui-xl .form-normal {
+    zoom: 0.33333;
+    width: 300%;
+  }
+}
+
+/* No modo ampliado a barra lateral não cresce junto com os textos */
+@media (min-width: 1024px) {
+  html.ui-xl .app-sidebar {
+    width: 440px;
+  }
 }
 
 @layer base {

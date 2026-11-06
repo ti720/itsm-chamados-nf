@@ -41,7 +41,7 @@ export default function AppLayout() {
   return (
     <div className="flex h-screen bg-background overflow-hidden">
       {/* Desktop sidebar — always visible */}
-      <aside className="hidden lg:block w-64 flex-shrink-0 border-r border-border">
+      <aside className="app-sidebar hidden lg:block w-64 flex-shrink-0 border-r border-border">
         <Sidebar user={user} onClose={() => {}} />
       </aside>
 
