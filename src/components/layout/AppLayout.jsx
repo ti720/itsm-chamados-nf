@@ -76,7 +76,7 @@ export default function AppLayout() {
 
         {/* Mobile bottom nav for regular users */}
         {isRegularUser && (
-          <MobileUserNav />
+          <MobileUserNav restricted={!!user?.acesso_somente_saida} />
         )}
       </div>
 
@@ -86,13 +86,15 @@ export default function AppLayout() {
   );
 }
 
-function MobileUserNav() {
+function MobileUserNav({ restricted }) {
   const location = useLocation();
-  const links = [
-    { to: '/', label: 'Início', emoji: '🏠' },
-    { to: '/novo-chamado', label: 'Abrir', emoji: '➕' },
-    { to: '/chamados', label: 'Chamados', emoji: '📋' },
-  ];
+  const links = restricted
+    ? [{ to: '/', label: 'Saída', emoji: '🚪' }]
+    : [
+        { to: '/', label: 'Início', emoji: '🏠' },
+        { to: '/novo-chamado', label: 'Abrir', emoji: '➕' },
+        { to: '/chamados', label: 'Chamados', emoji: '📋' },
+      ];
   return (
     <nav className="lg:hidden border-t border-border bg-card flex items-center justify-around py-2 safe-area-bottom">
       {links.map(link => {

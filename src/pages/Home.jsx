@@ -9,7 +9,7 @@ export default function Home() {
   const { user } = useOutletContext();
   const role = user?.role || 'user';
 
-  const content = role === 'portaria'
+  const content = (user?.acesso_somente_saida || role === 'portaria')
     ? <PedidoSaida />
     : role === 'user'
       ? <UserHome user={user} />

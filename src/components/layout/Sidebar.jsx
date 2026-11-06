@@ -47,7 +47,9 @@ const navByRole = {
 export default function Sidebar({ user, onClose }) {
   const location = useLocation();
   const role = user?.role || 'user';
-  const items = navByRole[role] || navByRole.user;
+  const items = user?.acesso_somente_saida
+    ? [{ path: '/', label: 'Pedido de Saída', icon: 'DoorOpen' }]
+    : (navByRole[role] || navByRole.user);
 
   return (
     <div className="h-full flex flex-col bg-sidebar text-sidebar-foreground">

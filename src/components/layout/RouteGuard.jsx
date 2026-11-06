@@ -10,6 +10,10 @@ export default function RouteGuard({ user, children }) {
   const location = useLocation();
   const role = user?.role || 'user';
 
+  if (user?.acesso_somente_saida && !['/', '/pedido-saida'].includes(location.pathname)) {
+    return <Navigate to="/" replace />;
+  }
+
   if (!canAccess(role, location.pathname)) {
     return <Navigate to="/" replace />;
   }

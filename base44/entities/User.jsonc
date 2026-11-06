@@ -29,6 +29,11 @@
         "inactive"
       ],
       "default": "active"
+    },
+    "acesso_somente_saida": {
+      "type": "boolean",
+      "default": false,
+      "description": "Exibe somente o m\u00f3dulo Pedido de Sa\u00edda"
     }
   },
   "required": [],
