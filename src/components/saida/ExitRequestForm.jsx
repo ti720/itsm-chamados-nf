@@ -96,6 +96,10 @@ export default function ExitRequestForm({ user, onSubmitted }) {
     queryKey: ['colaboradores'],
     queryFn: () => base44.entities.Colaborador.list('nome', 500),
   });
+  const { data: gestores = [] } = useQuery({
+    queryKey: ['gestores'],
+    queryFn: () => base44.entities.Gestor.list('nome', 500),
+  });
 
   const activeUsers = useMemo(() => users.filter(u => u.status !== 'inactive'), [users]);
   const managers = useMemo(() => activeUsers.filter(u => u.role === 'manager'), [activeUsers]);
@@ -160,14 +164,39 @@ export default function ExitRequestForm({ user, onSubmitted }) {
     setForm(f => ({ ...f, department: name }));
   };
 
-  const pickManager = (u) => {
-    setManagerQuery(u.full_name);
+  // Base de gestores cadastrados (nome -> WhatsApp).
+  const gestorSuggestions = useMemo(
+    () => gestores.map(g => ({ id: g.id, nome: g.nome || '', whatsapp: g.whatsapp || '' })),
+    [gestores]
+  );
+
+  // Busca exata pelo nome digitado/selecionado. Nunca casa nomes diferentes.
+  const findGestor = (value) => {
+    const key = String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!key) return null;
+    return gestorSuggestions.find(g => String(g.nome).toLowerCase().replace(/\s+/g, ' ').trim() === key) || null;
+  };
+
+  const matchedGestor = useMemo(() => findGestor(form.manager_name), [form.manager_name, gestorSuggestions]);
+
+  // Ao digitar o nome do gestor, preenche o WhatsApp quando ele estiver cadastrado.
+  const handleManagerNameChange = (value) => {
+    setManagerQuery(value);
+    const found = findGestor(value);
     setForm(f => ({
       ...f,
-      manager_name: u.full_name,
-      manager_email: u.email,
-      manager_id: u.id,
-      manager_phone: resolveUserPhone(u),
+      manager_name: value,
+      manager_phone: found && found.whatsapp ? found.whatsapp : f.manager_phone,
+    }));
+  };
+
+  // Ao selecionar o gestor na lista, preenche nome e WhatsApp.
+  const pickManager = (g) => {
+    setManagerQuery(g.nome);
+    setForm(f => ({
+      ...f,
+      manager_name: g.nome,
+      manager_phone: g.whatsapp || f.manager_phone,
     }));
   };
 
@@ -277,10 +306,17 @@ export default function ExitRequestForm({ user, onSubmitted }) {
                 <Label>Departamento *</Label>
                 <Input className="mt-1" placeholder="Digite o departamento" value={deptQuery} onChange={e => { setDeptQuery(e.target.value); setForm(f => ({ ...f, department: e.target.value })); }} />
               </div>
-              <div>
-                <Label>Gestor responsável *</Label>
-                <Input className="mt-1" placeholder="Digite o nome do gestor" value={managerQuery} onChange={e => { setManagerQuery(e.target.value); setForm(f => ({ ...f, manager_name: e.target.value })); }} />
-              </div>
+              <Autocomplete
+                label="Gestor responsável"
+                required
+                inputValue={managerQuery}
+                onInputChange={handleManagerNameChange}
+                onPick={pickManager}
+                suggestions={gestorSuggestions}
+                getLabel={g => g.nome}
+                getSub={g => (g.whatsapp ? `WhatsApp: ${g.whatsapp}` : 'Sem WhatsApp cadastrado')}
+                placeholder="Digite ou selecione o gestor"
+              />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -290,6 +326,13 @@ export default function ExitRequestForm({ user, onSubmitted }) {
               <div>
                 <Label>WhatsApp do Gestor *</Label>
                 <Input className="mt-1" placeholder="(00) 00000-0000" value={form.manager_phone} onChange={e => setForm({ ...form, manager_phone: e.target.value })} />
+                <p className="text-xs text-muted-foreground mt-1">
+                  {matchedGestor?.whatsapp
+                    ? (matchedGestor.whatsapp.replace(/\D/g, '') === form.manager_phone.replace(/\D/g, '')
+                      ? 'Preenchido automaticamente pela base de gestores.'
+                      : 'Número informado manualmente para esta solicitação.')
+                    : 'Gestor não cadastrado — informe o número manualmente.'}
+                </p>
               </div>
             </div>
           </div>

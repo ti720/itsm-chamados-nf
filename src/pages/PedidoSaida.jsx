@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { nowManausISO, formatManausDateTime } from '@/lib/timeService';
 import ExitRequestForm from '@/components/saida/ExitRequestForm';
 import CollaboratorCsvUpload from '@/components/saida/CollaboratorCsvUpload';
+import GestoresImport from '@/components/saida/GestoresImport';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
   buildCollaboratorApproved, buildCollaboratorRefused,
@@ -256,6 +257,7 @@ const filters = [
         </h1>
         <div className="flex flex-wrap gap-3 items-center">
           {isManager && !showForm && <CollaboratorCsvUpload />}
+          {isManager && !showForm && <GestoresImport />}
           {canCreate && !showForm && (
             <Button onClick={() => setShowForm(true)} className="gap-2">
               <Plus className="w-4 h-4" /> Nova Solicitação de Saída
