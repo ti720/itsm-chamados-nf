@@ -16,7 +16,7 @@ import CollaboratorCsvUpload from '@/components/saida/CollaboratorCsvUpload';
 import {
   exitStatusLabels, exitStatusStyles, exitStatusDot,
   buildCollaboratorApproved, buildCollaboratorRefused,
-  buildPortariaApproved, buildPortariaRefused, resolvePortariaPhone,
+  buildPortariaApproved, buildPortariaRefused, dispatchWhatsApp, resolvePortariaPhone,
 } from '@/lib/saidaUtils';
 
 function StatusPill({ status }) {
@@ -176,8 +176,9 @@ export default function PedidoSaida() {
     try {
       await updateMutation.mutateAsync({ id: req.id, data: decided });
       const merged = { ...req, ...decided, portaria_phone: portariaPhone };
+      const opened = dispatchWhatsApp([buildCollaboratorApproved(merged), buildPortariaApproved(merged)]);
       setLastDecision(merged);
-      toast({ title: '🟢 Saída autorizada — notifique pelo WhatsApp abaixo, se necessário' });
+      toast({ title: opened < 2 ? '🟢 Saída autorizada — confirme o envio dos WhatsApps abaixo' : '🟢 Saída autorizada — WhatsApps disparados' });
     } catch {
       toast({ title: 'Erro ao autorizar saída', variant: 'destructive' });
     }
@@ -200,8 +201,9 @@ export default function PedidoSaida() {
     try {
       await updateMutation.mutateAsync({ id: refuseTarget.id, data: decided });
       const merged = { ...refuseTarget, ...decided, portaria_phone: portariaPhone };
+      const opened = dispatchWhatsApp([buildCollaboratorRefused(merged), buildPortariaRefused(merged)]);
       setLastDecision(merged);
-      toast({ title: '🔴 Saída recusada — notifique pelo WhatsApp abaixo, se necessário' });
+      toast({ title: opened < 2 ? '🔴 Saída recusada — confirme o envio dos WhatsApps abaixo' : '🔴 Saída recusada — WhatsApps disparados' });
       setRefuseTarget(null);
       setRefuseReason('');
     } catch {
