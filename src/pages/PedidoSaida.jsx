@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -121,6 +121,7 @@ function RequestCard({ req, role, onApprove, onRefuse }) {
 
 export default function PedidoSaida() {
   const { user } = useOutletContext();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const role = user?.role || 'user';
@@ -272,9 +273,11 @@ const filters = [
             <ExitRequestForm
               user={user}
               onSubmitted={() => {
+                // Fim do fluxo do solicitante: confirmação -> Tela Inicial, sem nenhuma ação externa.
                 setShowForm(false);
                 setFilter('all');
                 queryClient.invalidateQueries({ queryKey: ['pedido-saida'] });
+                navigate('/');
               }}
             />
           </div>
