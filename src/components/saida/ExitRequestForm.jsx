@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Camera, Paperclip, X, Send, CheckCircle2, MessageCircle } from 'lucide-react';
+import { Loader2, Paperclip, X, Send, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
-import { generateExitProtocol, buildManagerNotification, dispatchWhatsApp } from '@/lib/saidaUtils';
+import { generateExitProtocol } from '@/lib/saidaUtils';
 import CameraCapture from './CameraCapture';
 
 // Combobox simples: digita, pesquisa nos cadastros existentes e seleciona.
@@ -233,8 +233,6 @@ export default function ExitRequestForm({ user, onSubmitted }) {
         photo_url: photoUrl || null,
         status: 'aguardando_autorizacao',
       });
-      // A comunicação com o gestor é feita exclusivamente via WhatsApp
-      dispatchWhatsApp([buildManagerNotification(created)]);
       setSent(created);
     } catch {
       toast({ title: 'Erro ao enviar solicitação', variant: 'destructive' });
@@ -243,7 +241,6 @@ export default function ExitRequestForm({ user, onSubmitted }) {
   };
 
   if (sent) {
-    const waHref = buildManagerNotification(sent);
     return (
       <Card>
         <CardContent className="p-8 text-center space-y-4">
@@ -254,21 +251,11 @@ export default function ExitRequestForm({ user, onSubmitted }) {
               Protocolo #{sent.protocol} · Gestor: {sent.manager_name}
             </p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            A comunicação com o gestor é feita pelo WhatsApp. Se a janela não abriu, use o botão abaixo.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2 justify-center">
-            <a href={waHref} target="_blank" rel="noopener noreferrer">
-              <Button type="button" className="w-full bg-green-600 hover:bg-green-700 gap-2">
-                <MessageCircle className="w-4 h-4" /> Enviar para o Gestor (WhatsApp)
-              </Button>
-            </a>
-            <Button type="button" variant="outline" onClick={() => onSubmitted?.(sent)}>
-              Concluir agora
-            </Button>
-          </div>
+          <Button type="button" variant="outline" onClick={() => onSubmitted?.(sent)}>
+            Concluir agora
+          </Button>
           <p className="text-xs text-muted-foreground">
-            Voltando à tela inicial para nova solicitação em {countdown}s...
+            Voltando à tela inicial em {countdown}s...
           </p>
         </CardContent>
       </Card>
