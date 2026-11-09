@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent } from '@/components/ui/card';
@@ -59,6 +59,9 @@ export default function ExitRequestForm({ user, onSubmitted }) {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [sent, setSent] = useState(null);
+  const [countdown, setCountdown] = useState(4);
+  const onSubmittedRef = useRef(onSubmitted);
+  onSubmittedRef.current = onSubmitted;
   const [photoUrl, setPhotoUrl] = useState('');
   const [collabQuery, setCollabQuery] = useState(user?.full_name || '');
   const [deptQuery, setDeptQuery] = useState('');
@@ -194,6 +197,18 @@ export default function ExitRequestForm({ user, onSubmitted }) {
     setUploading(false);
   };
 
+  // Após a confirmação, retorna automaticamente ao início em 4 segundos
+  useEffect(() => {
+    if (!sent) return;
+    setCountdown(4);
+    const tick = setInterval(() => setCountdown(c => (c > 0 ? c - 1 : 0)), 1000);
+    const timeout = setTimeout(() => onSubmittedRef.current?.(sent), 4000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(timeout);
+    };
+  }, [sent]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.collaborator_name || !form.department || !form.manager_name || !form.collaborator_phone || !form.manager_phone || !form.exit_date || !form.exit_time || !form.reason) {
@@ -234,7 +249,7 @@ export default function ExitRequestForm({ user, onSubmitted }) {
         <CardContent className="p-8 text-center space-y-4">
           <CheckCircle2 className="w-12 h-12 text-green-600 mx-auto" />
           <div className="space-y-1">
-            <p className="font-semibold">Solicitação enviada para autorização</p>
+            <p className="font-semibold">Seu pedido foi enviado para aprovação do gestor</p>
             <p className="text-sm text-muted-foreground">
               Protocolo #{sent.protocol} · Gestor: {sent.manager_name}
             </p>
@@ -248,10 +263,13 @@ export default function ExitRequestForm({ user, onSubmitted }) {
                 <MessageCircle className="w-4 h-4" /> Enviar para o Gestor (WhatsApp)
               </Button>
             </a>
-            <Button type="button" variant="outline" onClick={() => onSubmitted(sent)}>
-              Concluir
+            <Button type="button" variant="outline" onClick={() => onSubmitted?.(sent)}>
+              Concluir agora
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Voltando à tela inicial para nova solicitação em {countdown}s...
+          </p>
         </CardContent>
       </Card>
     );
