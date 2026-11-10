@@ -3,8 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircle, X, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatManausClock, nowManausISO } from '@/lib/timeService';
 
 // Busca o ticket pelo id para exibir o protocolo
 function useTicketInfo(ticketId) {
@@ -41,7 +40,7 @@ function NotificationItem({ notification, onDismiss }) {
         )}
         <p className="text-xs text-blue-700 mt-1 truncate">{notification.message}</p>
         <p className="text-[10px] text-muted-foreground mt-1">
-          {format(new Date(notification.created_at), "HH:mm", { locale: ptBR })}
+          {formatManausClock(notification.created_at)}
         </p>
         <Button
           size="sm"
@@ -85,7 +84,7 @@ export default function ChatNotificationPopup({ user }) {
         id: event.id,
         ticket_id: msg.ticket_id,
         message: msg.message || '📷 Imagem enviada',
-        created_at: msg.created_date || new Date().toISOString(),
+        created_at: msg.created_date || nowManausISO(),
       };
 
       setNotifications(prev => [notification, ...prev].slice(0, 5));

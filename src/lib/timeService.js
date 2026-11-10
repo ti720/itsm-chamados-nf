@@ -12,6 +12,36 @@
 
 export const TARGET_TIMEZONE = 'America/Manaus'; // GMT-4
 
+/**
+ * Converte qualquer carimbo vindo do banco em um instante correto.
+ *
+ * O banco grava os campos nativos (created_date / updated_date) em UTC e SEM
+ * indicador de fuso — ex: "2026-11-10T14:09:17.326000". Interpretado como hora
+ * local do dispositivo, o valor aparecia horas no futuro. Regra única:
+ *   - sem fuso explícito  → é UTC
+ *   - com Z ou ±HH:MM     → respeita o fuso informado
+ */
+export function parseStoredTimestamp(value) {
+  if (!value) return null;
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+  if (typeof value === 'number') return new Date(value);
+  const raw = String(value).trim().replace(/(\.\d{3})\d+/, '$1');
+  if (!raw) return null;
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+  const d = new Date(hasZone ? raw : `${raw}Z`);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Diferença em horas entre dois carimbos, já corrigida pelo fuso correto.
+ */
+export function hoursBetween(fromValue, toValue = nowDate()) {
+  const from = parseStoredTimestamp(fromValue);
+  const to = parseStoredTimestamp(toValue) || nowDate();
+  if (!from) return 0;
+  return (to.getTime() - from.getTime()) / 3600000;
+}
+
 // Diferença (ms) entre o instante autoritativo (servidor NTP) e o relógio local do dispositivo.
 let serverOffset = 0;
 let lastSyncAt = 0;
@@ -100,7 +130,7 @@ export function nowManausISO() {
  * Converte qualquer instante para ISO no fuso de Manaus (com offset -04:00).
  */
 export function toManausISO(dateInput) {
-  const d = dateInput ? new Date(dateInput) : nowDate();
+  const d = parseStoredTimestamp(dateInput) || nowDate();
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: TARGET_TIMEZONE,
     year: 'numeric', month: '2-digit', day: '2-digit',
@@ -116,7 +146,7 @@ export function toManausISO(dateInput) {
  * Aceita opções de Intl.DateTimeFormat.
  */
 export function formatManaus(dateInput, opts = {}) {
-  const d = dateInput ? new Date(dateInput) : nowDate();
+  const d = parseStoredTimestamp(dateInput) || nowDate();
   return d.toLocaleString('pt-BR', { timeZone: TARGET_TIMEZONE, ...opts });
 }
 
@@ -124,7 +154,7 @@ export function formatManaus(dateInput, opts = {}) {
  * Retorna somente a data (YYYY-MM-DD) no fuso de Manaus.
  */
 export function manausDateOnly(dateInput) {
-  const d = dateInput ? new Date(dateInput) : nowDate();
+  const d = parseStoredTimestamp(dateInput) || nowDate();
   return d.toLocaleDateString('sv-SE', { timeZone: TARGET_TIMEZONE });
 }
 
@@ -132,7 +162,7 @@ export function manausDateOnly(dateInput) {
  * Formata para exibição: "dd/MM/yyyy 'às' HH:mm" no fuso de Manaus.
  */
 export function formatManausDateTime(dateInput) {
-  const d = dateInput ? new Date(dateInput) : nowDate();
+  const d = parseStoredTimestamp(dateInput) || nowDate();
   const parts = new Intl.DateTimeFormat('pt-BR', {
     timeZone: TARGET_TIMEZONE,
     day: '2-digit', month: '2-digit', year: 'numeric',
@@ -142,11 +172,55 @@ export function formatManausDateTime(dateInput) {
   return `${get('day')}/${get('month')}/${get('year')} às ${get('hour')}:${get('minute')}`;
 }
 
+/** "dd/MM/yy HH:mm" */
+export function formatManausShortDateTime(dateInput) {
+  const d = parseStoredTimestamp(dateInput) || nowDate();
+  const p = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: TARGET_TIMEZONE,
+    day: '2-digit', month: '2-digit', year: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(d);
+  const g = (t) => p.find((x) => x.type === t)?.value || '';
+  return `${g('day')}/${g('month')}/${g('year')} ${g('hour')}:${g('minute')}`;
+}
+
+/** "dd/MM HH:mm" */
+export function formatManausDayMonthTime(dateInput) {
+  const d = parseStoredTimestamp(dateInput) || nowDate();
+  const p = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: TARGET_TIMEZONE,
+    day: '2-digit', month: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(d);
+  const g = (t) => p.find((x) => x.type === t)?.value || '';
+  return `${g('day')}/${g('month')} ${g('hour')}:${g('minute')}`;
+}
+
+/** "dd/MM" */
+export function formatManausDayMonth(dateInput) {
+  const d = parseStoredTimestamp(dateInput) || nowDate();
+  const p = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: TARGET_TIMEZONE, day: '2-digit', month: '2-digit',
+  }).formatToParts(d);
+  const g = (t) => p.find((x) => x.type === t)?.value || '';
+  return `${g('day')}/${g('month')}`;
+}
+
+/** "HH:mm" */
+export function formatManausClock(dateInput) {
+  const d = parseStoredTimestamp(dateInput) || nowDate();
+  const p = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: TARGET_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(d);
+  const g = (t) => p.find((x) => x.type === t)?.value || '';
+  return `${g('hour')}:${g('minute')}`;
+}
+
 /**
  * Formata para exibição completa: "dd/MM/yyyy HH:mm:ss" no fuso de Manaus.
  */
 export function formatManausFull(dateInput) {
-  const d = dateInput ? new Date(dateInput) : nowDate();
+  const d = parseStoredTimestamp(dateInput) || nowDate();
   const parts = new Intl.DateTimeFormat('pt-BR', {
     timeZone: TARGET_TIMEZONE,
     day: '2-digit', month: '2-digit', year: 'numeric',

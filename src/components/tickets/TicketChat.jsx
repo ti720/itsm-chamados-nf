@@ -7,8 +7,7 @@ import { Send, Image, Loader2 } from 'lucide-react';
 import ImageViewer from './ImageViewer';
 import AudioRecorder from './AudioRecorder';
 import AudioPlayer, { isAudioUrl } from './AudioPlayer';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatManausDayMonthTime } from '@/lib/timeService';
 import { cn } from '@/lib/utils';
 
 const roleColors = {
@@ -120,7 +119,7 @@ export default function TicketChat({ ticketId, user, ticketOwnerEmail, disabled 
                     </>
                   )}
                   <p className={cn("text-[10px] mt-1", isMe ? "text-primary-foreground/60" : "text-muted-foreground")}>
-                    {format(new Date(msg.created_date), "dd/MM HH:mm", { locale: ptBR })}
+                    {formatManausDayMonthTime(msg.created_date)}
                   </p>
                 </div>
               </div>

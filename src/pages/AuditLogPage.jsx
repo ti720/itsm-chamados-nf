@@ -2,8 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatManausDateTime } from '@/lib/timeService';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -241,7 +240,7 @@ export default function AuditLogPage() {
                       </div>
                       <div className="text-right text-xs text-muted-foreground flex-shrink-0">
                         {log.created_date
-                          ? format(new Date(log.created_date), "dd/MM/yyyy HH:mm", { locale: ptBR })
+                          ? formatManausDateTime(log.created_date)
                           : '—'}
                       </div>
                     </div>

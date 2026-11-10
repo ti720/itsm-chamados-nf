@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { categoryLabels, priorityLabels, statusLabels } from '@/lib/ticketUtils';
-import { manausDateOnly } from '@/lib/timeService';
+import { manausDateOnly, hoursBetween, parseStoredTimestamp } from '@/lib/timeService';
 import { FileText, Download, Calendar } from 'lucide-react';
 import { format, subDays, subMonths, subYears, isAfter, isSameDay, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -32,7 +32,7 @@ function generateReport(tickets, ratings) {
 
   const resolved = tickets.filter(t => t.resolved_at && t.created_date);
   const avgHours = resolved.length > 0
-    ? (resolved.reduce((a, t) => a + (new Date(t.resolved_at) - new Date(t.created_date)) / (1000 * 60 * 60), 0) / resolved.length).toFixed(1)
+    ? (resolved.reduce((a, t) => a + hoursBetween(t.created_date, t.resolved_at), 0) / resolved.length).toFixed(1)
     : '—';
 
   const avgRating = ratings.length > 0
@@ -109,14 +109,19 @@ export default function Reports() {
     queryFn: () => base44.entities.TicketRating.list('-created_date', 1000),
   });
 
-  const now = new Date();
+  // Data de hoje no fuso GMT-4 (America/Manaus): YYYY-MM-DD e dd/MM/yyyy
+  const today = manausDateOnly();
+  const todayBR = today.split('-').reverse().join('/');
 
   // Data no fuso GMT-4 (America/Manaus) no formato YYYY-MM-DD
-  const toManausDate = (val) =>
-    new Intl.DateTimeFormat('en-CA', {
+  const toManausDate = (val) => {
+    const parsed = parseStoredTimestamp(val);
+    if (!parsed) return '';
+    return new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Manaus',
       year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(new Date(val));
+    }).format(parsed);
+  };
 
   const filtered = allTickets.filter(t => {
     const d = toManausDate(t.created_date);
@@ -139,7 +144,7 @@ export default function Reports() {
 
   const handleExport = () => {
     const lines = [
-      `Relatório ${startDate || endDate ? `De ${startDate ? format(parseISO(startDate), 'dd/MM/yyyy') : 'início'} a ${endDate ? format(parseISO(endDate), 'dd/MM/yyyy') : 'hoje'}` : 'Todo o período'} — ${category === 'todos' ? 'Todos os tipos' : (categoryLabels[category] || category)} - Gerado em ${format(now, 'dd/MM/yyyy')}`,
+      `Relatório ${startDate || endDate ? `De ${startDate ? format(parseISO(startDate), 'dd/MM/yyyy') : 'início'} a ${endDate ? format(parseISO(endDate), 'dd/MM/yyyy') : 'hoje'}` : 'Todo o período'} — ${category === 'todos' ? 'Todos os tipos' : (categoryLabels[category] || category)} - Gerado em ${todayBR}`,
       `Total de chamados: ${report.total}`,
       `Pendentes: ${report.pendingCount}`,
       `Críticos: ${report.criticalCount}`,
@@ -162,7 +167,7 @@ export default function Reports() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `relatorio_${startDate || 'inicio'}_${endDate || 'hoje'}_${format(now, 'yyyyMMdd')}.txt`;
+    a.download = `relatorio_${startDate || 'inicio'}_${endDate || 'hoje'}_${today.replace(/-/g, '')}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };

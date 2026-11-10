@@ -4,14 +4,13 @@ import { Card } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from './StatusBadge';
 import { categoryLabels } from '@/lib/ticketUtils';
 import { Clock, User, Wrench, Tag, AlertTriangle } from 'lucide-react';
-import { format, differenceInHours } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatManausShortDateTime, hoursBetween } from '@/lib/timeService';
 
 const ACTIVE_STATUSES = ['aberto', 'em_atendimento', 'aguardando_usuario', 'reaberto'];
 
 export default function TicketCard({ ticket }) {
   const lastUpdate = ticket.updated_date || ticket.created_date;
-  const hoursStale = differenceInHours(new Date(), new Date(lastUpdate));
+  const hoursStale = Math.floor(hoursBetween(lastUpdate));
   const isStale = ACTIVE_STATUSES.includes(ticket.status) && hoursStale >= 24;
 
   return (
@@ -55,7 +54,7 @@ export default function TicketCard({ ticket }) {
           )}
           <span className="flex items-center gap-1 ml-auto">
             <Clock className="w-3 h-3" />
-            {format(new Date(ticket.created_date), "dd/MM/yy HH:mm", { locale: ptBR })}
+            {formatManausShortDateTime(ticket.created_date)}
           </span>
         </div>
       </Card>

@@ -325,7 +325,7 @@ export default function TicketDetail() {
       rating: r,
       comment,
     });
-    await base44.entities.Ticket.update(ticketId, { status: 'encerrado', closed_at: new Date().toISOString() });
+    await base44.entities.Ticket.update(ticketId, { status: 'encerrado', closed_at: nowManausISO() });
 
     // Send closure email to requester
     await sendClosureEmail('encerrado', 'avaliação do usuário');
@@ -439,9 +439,9 @@ export default function TicketDetail() {
                     <InfoItem icon={User} label="Solicitante" value={ticket.user_name} />
                     <InfoItem icon={Building2} label="Setor" value={ticket.sector || '—'} />
                     <InfoItem icon={Wrench} label="Técnico" value={ticket.technician_name || 'Não atribuído'} />
-                    <InfoItem icon={Calendar} label="Abertura" value={format(new Date(ticket.created_date), "dd/MM/yyyy HH:mm", { locale: ptBR })} />
-                    {ticket.resolved_at && <InfoItem icon={Calendar} label="Resolução" value={format(new Date(ticket.resolved_at), "dd/MM/yyyy HH:mm", { locale: ptBR })} />}
-                    {ticket.closed_at && <InfoItem icon={Calendar} label="Encerramento" value={format(new Date(ticket.closed_at), "dd/MM/yyyy HH:mm", { locale: ptBR })} />}
+                    <InfoItem icon={Calendar} label="Abertura" value={formatManausDateTime(ticket.created_date)} />
+                    {ticket.resolved_at && <InfoItem icon={Calendar} label="Resolução" value={formatManausDateTime(ticket.resolved_at)} />}
+                    {ticket.closed_at && <InfoItem icon={Calendar} label="Encerramento" value={formatManausDateTime(ticket.closed_at)} />}
                     {ticket.closed_by && <InfoItem icon={User} label="Encerrado por" value={ticket.closed_by} />}
                     {ticket.close_reason && (
                       <div className="col-span-2">
@@ -607,7 +607,7 @@ export default function TicketDetail() {
                 <p className="text-sm font-medium text-gray-600">{statusLabels[ticket.status] || 'Chamado encerrado'}</p>
                 {ticket.closed_at && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    {format(new Date(ticket.closed_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                    {formatManausDateTime(ticket.closed_at)}
                   </p>
                 )}
               </CardContent>

@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { categoryLabels, statusLabels, priorityLabels } from '@/lib/ticketUtils';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { TicketCheck, Clock, AlertTriangle, Users, Star, Headphones, CheckCircle2, Timer } from 'lucide-react';
+import { hoursBetween } from '@/lib/timeService';
 
 const COLORS = ['#1e40af', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#6366f1', '#ec4899'];
 
@@ -29,7 +30,7 @@ export default function ManagerDashboard() {
   // Avg resolution time
   const resolvedTickets = tickets.filter(t => t.resolved_at && t.created_date);
   const avgTime = resolvedTickets.length > 0
-    ? Math.round(resolvedTickets.reduce((a, t) => a + (new Date(t.resolved_at) - new Date(t.created_date)) / (1000 * 60 * 60), 0) / resolvedTickets.length)
+    ? Math.round(resolvedTickets.reduce((a, t) => a + hoursBetween(t.created_date, t.resolved_at), 0) / resolvedTickets.length)
     : '—';
 
   // Category breakdown

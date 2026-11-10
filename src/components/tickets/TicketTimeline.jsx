@@ -1,6 +1,5 @@
 import React from 'react';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatManausDateTime, formatManausDayMonthTime, parseStoredTimestamp } from '@/lib/timeService';
 import { cn } from '@/lib/utils';
 import ImageViewer from './ImageViewer';
 import AudioPlayer, { isAudioUrl } from './AudioPlayer';
@@ -47,7 +46,7 @@ function getSystemIcon(message) {
 
 export default function TicketTimeline({ messages, currentUserEmail }) {
   const sorted = [...(messages || [])].sort(
-    (a, b) => new Date(a.created_date) - new Date(b.created_date)
+    (a, b) => (parseStoredTimestamp(a.created_date)?.getTime() || 0) - (parseStoredTimestamp(b.created_date)?.getTime() || 0)
   );
 
   if (sorted.length === 0) {
@@ -78,7 +77,7 @@ export default function TicketTimeline({ messages, currentUserEmail }) {
               <div className="flex-1 pt-0.5">
                 <p className="text-xs text-muted-foreground italic">{msg.message}</p>
                 <p className="text-[10px] text-muted-foreground/60 mt-0.5">
-                  {format(new Date(msg.created_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                  {formatManausDateTime(msg.created_date)}
                 </p>
               </div>
             </div>
@@ -137,7 +136,7 @@ export default function TicketTimeline({ messages, currentUserEmail }) {
                 )}
               </div>
               <p className={cn('text-[10px] mt-1 text-muted-foreground', isMe && 'text-right')}>
-                {format(new Date(msg.created_date), "dd/MM HH:mm", { locale: ptBR })}
+                {formatManausDayMonthTime(msg.created_date)}
               </p>
             </div>
           </div>

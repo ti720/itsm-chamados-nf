@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from '@/components/tickets/StatusBadge';
 import { PlusCircle, MessageCircle, Clock, CheckCircle2, Headphones, ChevronRight, LogOut, CalendarDays, DoorOpen } from 'lucide-react';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { formatManausDayMonth } from '@/lib/timeService';
 import { activeStatuses } from '@/lib/ticketUtils';
 
 export default function UserHome({ user }) {
@@ -119,7 +118,7 @@ export default function UserHome({ user }) {
                           </span>
                         )}
                         <span className="text-xs text-muted-foreground">
-                          {format(new Date(ticket.created_date), "dd/MM", { locale: ptBR })}
+                          {formatManausDayMonth(ticket.created_date)}
                         </span>
                       </div>
                     </div>
