@@ -83,6 +83,7 @@ export default function TicketDetail() {
     updateMutation.mutate({
       technician_id: user?.id,
       technician_name: user?.full_name,
+      accepted_at: ticket?.accepted_at || nowManausISO(),
       status: 'em_atendimento',
     });
     await base44.entities.TicketMessage.create({
@@ -298,6 +299,7 @@ export default function TicketDetail() {
     await base44.entities.Ticket.update(ticketId, {
       technician_id: tech.id,
       technician_name: tech.full_name,
+      accepted_at: ticket?.accepted_at || nowManausISO(),
       status: 'em_atendimento',
     });
     await base44.entities.TicketMessage.create({

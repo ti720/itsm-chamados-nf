@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from './StatusBadge';
 import { categoryLabels } from '@/lib/ticketUtils';
-import { Clock, User, Wrench, Tag, AlertTriangle } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, User, UserCheck, Wrench, Tag, AlertTriangle } from 'lucide-react';
 import { formatManausShortDateTime, hoursBetween } from '@/lib/timeService';
 
 const ACTIVE_STATUSES = ['aberto', 'em_atendimento', 'aguardando_usuario', 'reaberto'];
@@ -12,6 +12,10 @@ export default function TicketCard({ ticket }) {
   const lastUpdate = ticket.updated_date || ticket.created_date;
   const hoursStale = Math.floor(hoursBetween(lastUpdate));
   const isStale = ACTIVE_STATUSES.includes(ticket.status) && hoursStale >= 24;
+
+  // Carimbos exibidos no canto inferior direito (todos no fuso GMT-4)
+  const acceptedAt = ticket.accepted_at || null;
+  const closedAt = ticket.status === 'encerrado_tecnico' ? ticket.closed_at || null : null;
 
   return (
     <Link to={`/chamado/${ticket.id}`}>
@@ -52,10 +56,24 @@ export default function TicketCard({ ticket }) {
               {ticket.technician_name}
             </span>
           )}
-          <span className="flex items-center gap-1 ml-auto">
-            <Clock className="w-3 h-3" />
-            {formatManausShortDateTime(ticket.created_date)}
+        </div>
+        <div className="mt-2 flex flex-col items-end gap-0.5 text-[11px] leading-tight text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <CalendarPlus className="w-3 h-3" />
+            Criado em: {formatManausShortDateTime(ticket.created_date)}
           </span>
+          {acceptedAt && (
+            <span className="flex items-center gap-1">
+              <UserCheck className="w-3 h-3" />
+              Aceito em: {formatManausShortDateTime(acceptedAt)}
+            </span>
+          )}
+          {closedAt && (
+            <span className="flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" />
+              Encerrado em: {formatManausShortDateTime(closedAt)}
+            </span>
+          )}
         </div>
       </Card>
     </Link>
