@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Car,
@@ -40,6 +40,7 @@ function StepBadge({ index, done, locked }) {
 
 export default function DriverTrip() {
   const { tripId } = useParams();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -278,7 +279,7 @@ export default function DriverTrip() {
         onOpenChange={setFinishOpen}
         trip={trip}
         hasReturnChecklist={!!retorno}
-        onFinished={load}
+        onFinished={() => navigate('/frota/motorista')}
       />
     </div>
   );

@@ -8,8 +8,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
 
-export default function RequestFormDialog({ open, onOpenChange, vehicles, drivers = [], onSaved }) {
+export default function RequestFormDialog({
+  open,
+  onOpenChange,
+  vehicles,
+  drivers = [],
+  defaultRequesterName = '',
+  onSaved,
+}) {
   const [form, setForm] = useState({
+    requester_name: '',
     vehicle_id: '',
     driver_id: '',
     destination: '',
@@ -22,6 +30,7 @@ export default function RequestFormDialog({ open, onOpenChange, vehicles, driver
     if (!open) return;
     setError('');
     setForm({
+      requester_name: defaultRequesterName,
       vehicle_id: '',
       driver_id: '',
       destination: '',
@@ -53,6 +62,17 @@ export default function RequestFormDialog({ open, onOpenChange, vehicles, driver
           <DialogTitle>Nova solicitação de veículo</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="requester_name">Colaborador solicitante *</Label>
+            <Input
+              id="requester_name"
+              value={form.requester_name}
+              onChange={(e) => set('requester_name', e.target.value)}
+              placeholder="Nome de quem vai utilizar o veículo"
+              required
+            />
+          </div>
+
           <div className="space-y-1.5">
             <Label>Veículo desejado *</Label>
             <Select value={form.vehicle_id} onValueChange={(v) => set('vehicle_id', v)}>

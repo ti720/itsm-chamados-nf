@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { useFleet } from '@/lib/FleetContext';
+import { useAuth } from '@/lib/AuthContext';
 import { fleetApi } from '@/lib/fleetApi';
 import { REQUEST_STATUS, canDelete, canManage, canRequest } from '@/lib/fleetUtils';
 import { cn } from '@/lib/utils';
@@ -19,6 +20,7 @@ const FILTERS = [{ value: 'todas', label: 'Todas' }, ...Object.entries(REQUEST_S
 export default function FleetRequests() {
   const { toast } = useToast();
   const { role } = useFleet();
+  const { user } = useAuth();
   const manage = canManage(role);
   const requester = canRequest(role);
   const mayDelete = canDelete(role);
@@ -163,6 +165,7 @@ export default function FleetRequests() {
         onOpenChange={setFormOpen}
         vehicles={vehicles}
         drivers={drivers}
+        defaultRequesterName={user?.full_name || ''}
         onSaved={(message) => { toast({ title: message }); load(); }}
       />
       <RequestDecisionDialog

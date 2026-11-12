@@ -203,6 +203,9 @@ export default async function (req) {
 
       const destination = String(body?.destination || '').trim();
       const purpose = String(body?.purpose || '').trim();
+      // O solicitante pode abrir a solicitação em nome de um colaborador;
+      // sem nome informado, vale o nome da conta logada.
+      const requesterName = String(body?.requester_name || '').trim() || info.name;
       if (!destination) return Response.json({ error: 'Informe o destino.' }, { status: 400 });
       if (!purpose) return Response.json({ error: 'Informe a finalidade da utilização.' }, { status: 400 });
 
@@ -230,7 +233,7 @@ export default async function (req) {
       const saved = await base44.asServiceRole.entities.FleetRequest.create({
         protocol,
         requester_id: user.id,
-        requester_name: info.name,
+        requester_name: requesterName,
         requester_email: info.email,
         vehicle_id: vehicle.id,
         vehicle_plate: vehicle.plate,
@@ -250,9 +253,7 @@ export default async function (req) {
         resource_type: 'solicitacao',
         resource_id: saved.id,
         resource_label: `${protocol} · ${vehicle.plate} · ${destination}`,
-        details: chosenDriver
-          ? `Motorista escolhido: ${chosenDriver.name}`
-          : 'Motorista definido na aprovação',
+        details: `${chosenDriver ? `Motorista escolhido: ${chosenDriver.name}` : 'Motorista definido na aprovação'} · Solicitante: ${requesterName}`,
       });
 
       if (chosenDriver) {
@@ -266,7 +267,7 @@ export default async function (req) {
             `<strong>Veículo:</strong> ${vehicle.plate} · ${[vehicle.brand, vehicle.model].filter(Boolean).join(' ')}`,
             `<strong>Destino:</strong> ${destination}`,
             `<strong>Finalidade:</strong> ${purpose}`,
-            `<strong>Solicitante:</strong> ${info.name}`,
+            `<strong>Solicitante:</strong> ${requesterName}`,
             'A viagem só pode ser iniciada após a aprovação da gestão da frota.',
           ],
         });

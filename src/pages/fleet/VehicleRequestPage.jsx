@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarPlus, ClipboardList } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/lib/AuthContext';
 import { fleetApi } from '@/lib/fleetApi';
 import { REQUEST_STATUS } from '@/lib/fleetUtils';
 import RequestCard from '@/components/fleet/RequestCard';
@@ -16,6 +17,7 @@ const FILTERS = [{ value: 'todas', label: 'Todas' }, ...Object.entries(REQUEST_S
 // operação às próprias solicitações, mesmo sem associação de frota.
 export default function VehicleRequestPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [vehicles, setVehicles] = useState([]);
   const [drivers, setDrivers] = useState([]);
@@ -126,6 +128,7 @@ export default function VehicleRequestPage() {
         onOpenChange={setFormOpen}
         vehicles={vehicles}
         drivers={drivers}
+        defaultRequesterName={user?.full_name || ''}
         onSaved={(message) => {
           toast({ title: message });
           load();
