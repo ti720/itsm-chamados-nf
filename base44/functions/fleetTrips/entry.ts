@@ -306,6 +306,7 @@ export default async function (req) {
           label: String(item.label || item.key),
           condition: item.condition,
           observation: String(item.observation || '').trim(),
+          photo: String(item.photo || '').slice(0, 500),
         }));
       if (items.length === 0) {
         return Response.json({ error: 'Avalie os itens da vistoria.' }, { status: 400 });

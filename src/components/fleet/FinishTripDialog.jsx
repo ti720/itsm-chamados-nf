@@ -14,7 +14,6 @@ import ChecklistForm from '@/components/fleet/ChecklistForm';
 export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnChecklist, onFinished }) {
   const [step, setStep] = useState('data');
   const [items, setItems] = useState(blankItems());
-  const [photos, setPhotos] = useState([]);
   const [odometer, setOdometer] = useState('');
   const [fuelPercent, setFuelPercent] = useState('50');
   const [signature, setSignature] = useState('');
@@ -28,7 +27,6 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
     if (!open) return;
     setStep(hasReturnChecklist ? 'data' : 'checklist');
     setItems(blankItems());
-    setPhotos([]);
     setOdometer(trip?.start_odometer ? String(trip.start_odometer) : '');
     setFuelPercent('50');
     setSignature('');
@@ -48,7 +46,6 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
           trip_id: trip.id,
           type: 'retorno',
           items,
-          photos,
           signature_name: signature,
         });
       }
@@ -83,7 +80,7 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
             <p className="text-[11px] text-muted-foreground">
               Vistoria de devolução do veículo. Ela precisa ser registrada antes de encerrar a viagem.
             </p>
-            <ChecklistForm items={items} setItem={setItem} photos={photos} setPhotos={setPhotos} />
+            <ChecklistForm items={items} setItem={setItem} />
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
               <Button type="button" onClick={() => setStep('data')} disabled={answered < items.length}>

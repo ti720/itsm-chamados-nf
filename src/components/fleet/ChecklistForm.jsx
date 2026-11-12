@@ -1,12 +1,11 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import PhotoInput from '@/components/fleet/PhotoInput';
 
 // Formulário de vistoria reutilizado no checklist de saída e de retorno.
-export default function ChecklistForm({ items, setItem, photos, setPhotos, maxPhotos = 6 }) {
+export default function ChecklistForm({ items, setItem }) {
   const answered = items.filter((item) => item.condition).length;
   const progress = Math.round((answered / items.length) * 100);
   const issues = items.filter((item) => item.condition === 'avaria').length;
@@ -65,16 +64,20 @@ export default function ChecklistForm({ items, setItem, photos, setPhotos, maxPh
                 className="text-xs"
               />
             )}
+            {item.condition && (
+              <div className="pt-0.5">
+                <PhotoInput
+                  photos={item.photo ? [item.photo] : []}
+                  onChange={(list) => setItem(item.key, 'photo', list[list.length - 1] || '')}
+                  max={1}
+                  compact
+                  label={item.photo ? 'Foto do item anexada' : 'Tirar foto deste item'}
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
       ))}
-
-      <Card className="shadow-none">
-        <CardContent className="p-4 space-y-1.5">
-          <Label className="text-xs">Evidências fotográficas</Label>
-          <PhotoInput photos={photos} onChange={setPhotos} max={maxPhotos} />
-        </CardContent>
-      </Card>
     </div>
   );
 }

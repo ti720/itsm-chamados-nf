@@ -15,7 +15,6 @@ import ChecklistForm from '@/components/fleet/ChecklistForm';
 export default function StartTripDialog({ open, onOpenChange, reservations, initialId, driverName, onStarted }) {
   const [step, setStep] = useState('checklist');
   const [items, setItems] = useState(blankItems());
-  const [photos, setPhotos] = useState([]);
   const [reservationId, setReservationId] = useState('');
   const [odometer, setOdometer] = useState('');
   const [fuelPercent, setFuelPercent] = useState('100');
@@ -32,7 +31,6 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
     const item = reservations.find((r) => r.id === first) || null;
     setStep('checklist');
     setItems(blankItems());
-    setPhotos([]);
     setReservationId(first);
     setOdometer(item?.odometer ? String(item.odometer) : '');
     setFuelPercent('100');
@@ -59,7 +57,6 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
           trip_id: result.trip.id,
           type: 'saida',
           items,
-          photos,
           signature_name: driverName || 'Motorista',
         })
         .catch(() => null);
@@ -86,7 +83,7 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
             <p className="text-[11px] text-muted-foreground">
               A vistoria do veículo precisa ser concluída antes de iniciar a viagem.
             </p>
-            <ChecklistForm items={items} setItem={setItem} photos={photos} setPhotos={setPhotos} />
+            <ChecklistForm items={items} setItem={setItem} />
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
               <Button type="button" onClick={() => setStep('data')} disabled={answered < items.length}>

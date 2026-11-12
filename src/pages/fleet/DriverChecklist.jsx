@@ -17,7 +17,6 @@ export default function DriverChecklist() {
   const [trip, setTrip] = useState(null);
   const [departureDone, setDepartureDone] = useState(true);
   const [items, setItems] = useState(blankItems());
-  const [photos, setPhotos] = useState([]);
   const [signature, setSignature] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,10 +42,10 @@ export default function DriverChecklist() {
                 ...base,
                 condition: found?.condition || '',
                 observation: found?.observation || '',
+                photo: found?.photo || '',
               };
             })
           );
-          setPhotos(existing.photos || []);
           setSignature(existing.signature_name || '');
         }
       } catch (err) {
@@ -79,7 +78,6 @@ export default function DriverChecklist() {
         trip_id: tripId,
         type,
         items,
-        photos,
         signature_name: signature,
       });
       navigate(`/frota/motorista/viagem/${tripId}`);
@@ -124,7 +122,7 @@ export default function DriverChecklist() {
         </Card>
       ) : (
         <form onSubmit={submit} className="space-y-3">
-          <ChecklistForm items={items} setItem={setItem} photos={photos} setPhotos={setPhotos} />
+          <ChecklistForm items={items} setItem={setItem} />
 
           <Card className="shadow-none">
             <CardContent className="p-4 space-y-1.5">

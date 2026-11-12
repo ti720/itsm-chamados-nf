@@ -46,13 +46,17 @@
           },
           "observation": {
             "type": "string"
+          },
+          "photo": {
+            "type": "string",
+            "description": "Foto do item (file_uri privado)"
           }
         }
       }
     },
     "photos": {
       "type": "array",
-      "description": "Evid\u00eancias fotogr\u00e1ficas",
+      "description": "Evid\u00eancias fotogr\u00e1ficas gerais",
       "items": {
         "type": "string"
       }

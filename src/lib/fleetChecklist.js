@@ -12,7 +12,7 @@ export const CHECKLIST_ITEMS = [
 ];
 
 export function blankItems() {
-  return CHECKLIST_ITEMS.map((item) => ({ ...item, condition: '', observation: '' }));
+  return CHECKLIST_ITEMS.map((item) => ({ ...item, condition: '', observation: '', photo: '' }));
 }
 
 export const CHECKLIST_TYPES = {

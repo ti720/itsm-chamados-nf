@@ -5,7 +5,7 @@ import FleetPhoto from './FleetPhoto';
 
 // Anexo de fotos (armazenamento privado) usado na vistoria, no abastecimento
 // e nas ocorrências. O valor do campo é a lista de file_uri do registro.
-export default function PhotoInput({ photos, onChange, max = 4, label = 'Anexar fotos' }) {
+export default function PhotoInput({ photos, onChange, max = 4, label = 'Anexar fotos', compact = false }) {
   const inputRef = useRef(null);
   const [previews, setPreviews] = useState({});
   const [uploading, setUploading] = useState(false);
@@ -66,9 +66,13 @@ export default function PhotoInput({ photos, onChange, max = 4, label = 'Anexar 
         )}
       </div>
       <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple hidden onChange={handleFiles} />
-      <p className="text-[11px] text-muted-foreground">
-        {label} · até {max} imagens (armazenadas de forma privada).
-      </p>
+      {compact ? (
+        <p className="text-[10px] text-muted-foreground">{label}</p>
+      ) : (
+        <p className="text-[11px] text-muted-foreground">
+          {label} · até {max} imagens (armazenadas de forma privada).
+        </p>
+      )}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
