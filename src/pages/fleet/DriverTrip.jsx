@@ -7,11 +7,11 @@ import {
   Clock,
   Gauge,
   Fuel,
-  ClipboardCheck,
   Navigation,
   AlertTriangle,
   Flag,
   CheckCircle2,
+  Lock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,6 +19,24 @@ import { fleetApi } from '@/lib/fleetApi';
 import { formatDuration, formatKm, formatManaus, TRIP_STATUS } from '@/lib/fleetUtils';
 import FinishTripDialog from '@/components/fleet/FinishTripDialog';
 import FleetPhoto from '@/components/fleet/FleetPhoto';
+import { cn } from '@/lib/utils';
+
+function StepBadge({ index, done, locked }) {
+  return (
+    <span
+      className={cn(
+        'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold',
+        done
+          ? 'border-success/40 bg-success/15 text-success'
+          : locked
+            ? 'border-border bg-muted text-muted-foreground'
+            : 'border-primary/40 bg-primary/10 text-primary'
+      )}
+    >
+      {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : locked ? <Lock className="w-3 h-3" /> : index}
+    </span>
+  );
+}
 
 export default function DriverTrip() {
   const { tripId } = useParams();
@@ -125,42 +143,86 @@ export default function DriverTrip() {
         </a>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Link to={`/frota/motorista/checklist/${trip.id}/saida`}>
-          <Button variant="secondary" className="w-full h-full flex-col gap-0.5 py-3" size="sm">
-            <ClipboardCheck className="w-4 h-4" />
-            <span className="text-[11px]">Checklist de saída</span>
-            <span className="text-[10px] text-muted-foreground">
-              {departure ? `${departure.ok_count} ok · ${departure.issue_count} avaria(s)` : 'Pendente'}
-            </span>
-          </Button>
-        </Link>
-        <Link to={`/frota/motorista/checklist/${trip.id}/retorno`}>
-          <Button variant="secondary" className="w-full h-full flex-col gap-0.5 py-3" size="sm">
-            <ClipboardCheck className="w-4 h-4" />
-            <span className="text-[11px]">Checklist de retorno</span>
-            <span className="text-[10px] text-muted-foreground">
-              {retorno ? `${retorno.ok_count} ok · ${retorno.issue_count} avaria(s)` : 'Pendente'}
-            </span>
-          </Button>
-        </Link>
-        <Link to={`/frota/motorista/abastecimento/${trip.id}`}>
-          <Button variant="outline" className="w-full" size="sm" disabled={!active}>
-            <Fuel className="w-4 h-4" /> Abastecimento
-          </Button>
-        </Link>
-        <Link to={`/frota/motorista/ocorrencia/${trip.id}`}>
-          <Button variant="outline" className="w-full" size="sm">
-            <AlertTriangle className="w-4 h-4" /> Ocorrência
-          </Button>
-        </Link>
-      </div>
+      <Card className="shadow-none">
+        <CardContent className="p-4 space-y-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Etapas da viagem</p>
 
-      {active && (
-        <Button className="w-full" onClick={() => setFinishOpen(true)}>
-          <Flag className="w-4 h-4" /> Encerrar viagem
-        </Button>
-      )}
+          <div className="flex items-start gap-3">
+            <StepBadge index="1" done={!!departure} />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold">Checklist de saída</p>
+              <p className="text-[10px] text-muted-foreground">
+                {departure
+                  ? `Concluído · ${departure.ok_count} ok · ${departure.issue_count} avaria(s)`
+                  : 'Obrigatório antes de rodar com o veículo.'}
+              </p>
+            </div>
+            <Link to={`/frota/motorista/checklist/${trip.id}/saida`}>
+              <Button size="sm" variant={departure ? 'outline' : 'default'}>
+                {departure ? 'Revisar' : 'Fazer agora'}
+              </Button>
+            </Link>
+          </div>
+
+          <div className="flex items-start gap-3 border-t border-border pt-3">
+            <StepBadge index="2" done={!!retorno} locked={!departure} />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold">Checklist de retorno</p>
+              <p className="text-[10px] text-muted-foreground">
+                {retorno
+                  ? `Concluído · ${retorno.ok_count} ok · ${retorno.issue_count} avaria(s)`
+                  : departure
+                    ? 'Obrigatório antes de encerrar a viagem.'
+                    : 'Liberado após o checklist de saída.'}
+              </p>
+            </div>
+            {departure ? (
+              <Link to={`/frota/motorista/checklist/${trip.id}/retorno`}>
+                <Button size="sm" variant={retorno ? 'outline' : 'default'}>
+                  {retorno ? 'Revisar' : 'Fazer agora'}
+                </Button>
+              </Link>
+            ) : (
+              <Button size="sm" variant="outline" disabled>
+                <Lock className="w-3.5 h-3.5" /> Bloqueado
+              </Button>
+            )}
+          </div>
+
+          {active && (
+            <div className="flex items-start gap-3 border-t border-border pt-3">
+              <StepBadge index="3" locked={!(departure && retorno)} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold">Encerrar viagem</p>
+                <p className="text-[10px] text-muted-foreground">
+                  {departure && retorno
+                    ? 'Informe KM final, combustível e assinatura.'
+                    : 'Liberado após os dois checklists.'}
+                </p>
+              </div>
+              <Button size="sm" disabled={!(departure && retorno)} onClick={() => setFinishOpen(true)}>
+                <Flag className="w-3.5 h-3.5" /> Encerrar
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="space-y-2">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Durante a viagem</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Link to={`/frota/motorista/abastecimento/${trip.id}`}>
+            <Button variant="outline" className="w-full" size="sm" disabled={!active}>
+              <Fuel className="w-4 h-4" /> Abastecimento
+            </Button>
+          </Link>
+          <Link to={`/frota/motorista/ocorrencia/${trip.id}`}>
+            <Button variant="outline" className="w-full" size="sm" disabled={!active}>
+              <AlertTriangle className="w-4 h-4" /> Ocorrência
+            </Button>
+          </Link>
+        </div>
+      </div>
 
       {fuelings.length > 0 && (
         <Card className="shadow-none">

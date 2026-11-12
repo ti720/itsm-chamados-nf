@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Loader2, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,10 +6,15 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
-import { FUEL_LEVEL_OPTIONS } from '@/lib/fleetChecklist';
+import { FUEL_LEVEL_OPTIONS, blankItems } from '@/lib/fleetChecklist';
 import { useGeoLocation } from '@/hooks/useGeoLocation';
+import ChecklistForm from '@/components/fleet/ChecklistForm';
 
+// Etapa 1: checklist de retorno (quando ainda não registrado). Etapa 2: dados de encerramento.
 export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnChecklist, onFinished }) {
+  const [step, setStep] = useState('data');
+  const [items, setItems] = useState(blankItems());
+  const [photos, setPhotos] = useState([]);
   const [odometer, setOdometer] = useState('');
   const [fuelPercent, setFuelPercent] = useState('50');
   const [signature, setSignature] = useState('');
@@ -18,19 +22,36 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
   const [error, setError] = useState('');
   const geo = useGeoLocation();
 
+  const answered = items.filter((item) => item.condition).length;
+
   useEffect(() => {
     if (!open) return;
+    setStep(hasReturnChecklist ? 'data' : 'checklist');
+    setItems(blankItems());
+    setPhotos([]);
     setOdometer(trip?.start_odometer ? String(trip.start_odometer) : '');
     setFuelPercent('50');
     setSignature('');
     setError('');
-  }, [open, trip]);
+  }, [open, trip, hasReturnChecklist]);
+
+  const setItem = (key, field, value) =>
+    setItems((prev) => prev.map((item) => (item.key === key ? { ...item, [field]: value } : item)));
 
   const submit = async (event) => {
     event.preventDefault();
     setSaving(true);
     setError('');
     try {
+      if (!hasReturnChecklist) {
+        await fleetApi.trips.checklist({
+          trip_id: trip.id,
+          type: 'retorno',
+          items,
+          photos,
+          signature_name: signature,
+        });
+      }
       await fleetApi.trips.finish({
         trip_id: trip.id,
         odometer,
@@ -52,17 +73,23 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Encerrar viagem</DialogTitle>
+          <DialogTitle>
+            {step === 'checklist' ? 'Etapa 1 · Checklist de retorno' : 'Etapa 2 · Encerrar viagem'}
+          </DialogTitle>
         </DialogHeader>
 
-        {!hasReturnChecklist ? (
+        {step === 'checklist' ? (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              A checklist de retorno precisa ser registrada antes do encerramento da viagem.
+            <p className="text-[11px] text-muted-foreground">
+              Vistoria de devolução do veículo. Ela precisa ser registrada antes de encerrar a viagem.
             </p>
-            <Link to={`/frota/motorista/checklist/${trip?.id}/retorno`}>
-              <Button className="w-full">Abrir checklist de retorno</Button>
-            </Link>
+            <ChecklistForm items={items} setItem={setItem} photos={photos} setPhotos={setPhotos} />
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+              <Button type="button" onClick={() => setStep('data')} disabled={answered < items.length}>
+                Continuar
+              </Button>
+            </DialogFooter>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-3">
@@ -117,7 +144,13 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
             {error && <p className="text-sm text-destructive">{error}</p>}
 
             <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Voltar</Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => (hasReturnChecklist ? onOpenChange(false) : setStep('checklist'))}
+              >
+                Voltar
+              </Button>
               <Button type="submit" disabled={saving}>
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                 Confirmar devolução

@@ -233,6 +233,7 @@ export default function DriverHome() {
         onOpenChange={setStartOpen}
         reservations={reservations}
         initialId={initialReservation}
+        driverName={board?.driver?.full_name || ''}
         onStarted={() => load()}
       />
     </div>

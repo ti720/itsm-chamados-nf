@@ -285,6 +285,19 @@ export default async function (req) {
         return Response.json({ error: 'Tipo de checklist inválido.' }, { status: 400 });
       }
 
+      const departureFound = pageItems(
+        await base44.asServiceRole.entities.FleetChecklist.filter(
+          { trip_id: trip.id, type: 'saida' },
+          { limit: 1 }
+        )
+      )[0];
+      if (type === 'retorno' && !departureFound) {
+        return Response.json(
+          { error: 'Registre o checklist de saída antes do checklist de retorno.' },
+          { status: 409 }
+        );
+      }
+
       const rawItems = Array.isArray(body?.items) ? body.items : [];
       const items = rawItems
         .filter((item) => item && item.key && ['ok', 'avaria'].includes(item.condition))
@@ -361,18 +374,29 @@ export default async function (req) {
         return Response.json({ error: 'Esta viagem já foi encerrada.' }, { status: 409 });
       }
 
-      const returnChecklist = pageItems(
-        await base44.asServiceRole.entities.FleetChecklist.filter(
+      const [departureChecklist, returnChecklist] = await Promise.all([
+        base44.asServiceRole.entities.FleetChecklist.filter(
+          { trip_id: trip.id, type: 'saida' },
+          { limit: 1 }
+        ),
+        base44.asServiceRole.entities.FleetChecklist.filter(
           { trip_id: trip.id, type: 'retorno' },
           { limit: 1 }
-        )
-      )[0];
-      if (!returnChecklist) {
+        ),
+      ]);
+      if (pageItems(departureChecklist).length === 0) {
         return Response.json(
-          { error: 'Registre a checklist de retorno antes de encerrar a viagem.' },
+          { error: 'Registre o checklist de saída antes de encerrar a viagem.' },
           { status: 409 }
         );
       }
+      if (pageItems(returnChecklist).length === 0) {
+        return Response.json(
+          { error: 'Registre o checklist de retorno antes de encerrar a viagem.' },
+          { status: 409 }
+        );
+      }
+      const returnChecklistSaved = pageItems(returnChecklist)[0];
 
       const endOdometer = num(body?.odometer);
       if (endOdometer === null || endOdometer < 0) {
@@ -404,7 +428,7 @@ export default async function (req) {
         end_longitude: num(body?.longitude) ?? undefined,
         distance_km: distance,
         signature_name: signatureName,
-        return_checklist_id: returnChecklist.id,
+        return_checklist_id: returnChecklistSaved.id,
       });
 
       const vehicle = await getOrNull(base44, 'FleetVehicle', trip.vehicle_id);

@@ -6,11 +6,16 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
-import { FUEL_LEVEL_OPTIONS } from '@/lib/fleetChecklist';
+import { FUEL_LEVEL_OPTIONS, blankItems } from '@/lib/fleetChecklist';
 import { formatPeriod } from '@/lib/fleetUtils';
 import { useGeoLocation } from '@/hooks/useGeoLocation';
+import ChecklistForm from '@/components/fleet/ChecklistForm';
 
-export default function StartTripDialog({ open, onOpenChange, reservations, initialId, onStarted }) {
+// Etapa 1: checklist de saída. Etapa 2: dados de saída e início da viagem.
+export default function StartTripDialog({ open, onOpenChange, reservations, initialId, driverName, onStarted }) {
+  const [step, setStep] = useState('checklist');
+  const [items, setItems] = useState(blankItems());
+  const [photos, setPhotos] = useState([]);
   const [reservationId, setReservationId] = useState('');
   const [odometer, setOdometer] = useState('');
   const [fuelPercent, setFuelPercent] = useState('100');
@@ -19,16 +24,23 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
   const geo = useGeoLocation();
 
   const selected = reservations.find((item) => item.id === reservationId) || null;
+  const answered = items.filter((item) => item.condition).length;
 
   useEffect(() => {
     if (!open) return;
     const first = initialId || reservations[0]?.id || '';
     const item = reservations.find((r) => r.id === first) || null;
+    setStep('checklist');
+    setItems(blankItems());
+    setPhotos([]);
     setReservationId(first);
     setOdometer(item?.odometer ? String(item.odometer) : '');
     setFuelPercent('100');
     setError('');
   }, [open, initialId, reservations]);
+
+  const setItem = (key, field, value) =>
+    setItems((prev) => prev.map((item) => (item.key === key ? { ...item, [field]: value } : item)));
 
   const submit = async (event) => {
     event.preventDefault();
@@ -42,6 +54,15 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
         latitude: geo.coords?.latitude,
         longitude: geo.coords?.longitude,
       });
+      await fleetApi.trips
+        .checklist({
+          trip_id: result.trip.id,
+          type: 'saida',
+          items,
+          photos,
+          signature_name: driverName || 'Motorista',
+        })
+        .catch(() => null);
       onStarted(result.trip);
       onOpenChange(false);
     } catch (err) {
@@ -55,89 +76,107 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Iniciar viagem</DialogTitle>
+          <DialogTitle>
+            {step === 'checklist' ? 'Etapa 1 · Checklist de saída' : 'Etapa 2 · Início da viagem'}
+          </DialogTitle>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-3">
-          <div className="space-y-1.5">
-            <Label>Reserva aprovada *</Label>
-            <Select
-              value={reservationId}
-              onValueChange={(value) => {
-                setReservationId(value);
-                const item = reservations.find((r) => r.id === value);
-                setOdometer(item?.odometer ? String(item.odometer) : '');
-              }}
-            >
-              <SelectTrigger><SelectValue placeholder="Selecione a reserva" /></SelectTrigger>
-              <SelectContent>
-                {reservations.length === 0 ? (
-                  <SelectItem value="none" disabled>Nenhuma reserva vigente</SelectItem>
-                ) : (
-                  reservations.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.vehicle_plate} · {item.destination}
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
-            {selected && (
-              <p className="text-[11px] text-muted-foreground">
-                {selected.vehicle_label || 'Veículo'} · {formatPeriod(selected.start_at, selected.end_at)}
-              </p>
-            )}
-          </div>
 
-          <div className="grid grid-cols-2 gap-3">
+        {step === 'checklist' ? (
+          <div className="space-y-3">
+            <p className="text-[11px] text-muted-foreground">
+              A vistoria do veículo precisa ser concluída antes de iniciar a viagem.
+            </p>
+            <ChecklistForm items={items} setItem={setItem} photos={photos} setPhotos={setPhotos} />
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+              <Button type="button" onClick={() => setStep('data')} disabled={answered < items.length}>
+                Continuar
+              </Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="odometer">KM inicial *</Label>
-              <Input
-                id="odometer"
-                type="number"
-                min="0"
-                step="1"
-                value={odometer}
-                onChange={(e) => setOdometer(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Combustível *</Label>
-              <Select value={fuelPercent} onValueChange={setFuelPercent}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Label>Reserva aprovada *</Label>
+              <Select
+                value={reservationId}
+                onValueChange={(value) => {
+                  setReservationId(value);
+                  const item = reservations.find((r) => r.id === value);
+                  setOdometer(item?.odometer ? String(item.odometer) : '');
+                }}
+              >
+                <SelectTrigger><SelectValue placeholder="Selecione a reserva" /></SelectTrigger>
                 <SelectContent>
-                  {FUEL_LEVEL_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={String(option.value)}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
+                  {reservations.length === 0 ? (
+                    <SelectItem value="none" disabled>Nenhuma reserva vigente</SelectItem>
+                  ) : (
+                    reservations.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.vehicle_plate} · {item.destination}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
+              {selected && (
+                <p className="text-[11px] text-muted-foreground">
+                  {selected.vehicle_label || 'Veículo'} · {formatPeriod(selected.start_at, selected.end_at)}
+                </p>
+              )}
             </div>
-          </div>
 
-          <div className="rounded-lg border border-border p-3 space-y-2">
-            <Button type="button" variant="outline" size="sm" onClick={geo.locate} disabled={geo.loading}>
-              {geo.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
-              Registrar localização
-            </Button>
-            <p className="text-[11px] text-muted-foreground">
-              {geo.coords
-                ? `Localização registrada (${geo.coords.latitude.toFixed(5)}, ${geo.coords.longitude.toFixed(5)}).`
-                : geo.error || 'A localização é opcional e depende da autorização do dispositivo.'}
-            </p>
-          </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="odometer">KM inicial *</Label>
+                <Input
+                  id="odometer"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={odometer}
+                  onChange={(e) => setOdometer(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Combustível *</Label>
+                <Select value={fuelPercent} onValueChange={setFuelPercent}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {FUEL_LEVEL_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={String(option.value)}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+            <div className="rounded-lg border border-border p-3 space-y-2">
+              <Button type="button" variant="outline" size="sm" onClick={geo.locate} disabled={geo.loading}>
+                {geo.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
+                Registrar localização
+              </Button>
+              <p className="text-[11px] text-muted-foreground">
+                {geo.coords
+                  ? `Localização registrada (${geo.coords.latitude.toFixed(5)}, ${geo.coords.longitude.toFixed(5)}).`
+                  : geo.error || 'A localização é opcional e depende da autorização do dispositivo.'}
+              </p>
+            </div>
 
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={saving || !reservationId || reservationId === 'none'}>
-              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-              Iniciar viagem
-            </Button>
-          </DialogFooter>
-        </form>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setStep('checklist')}>Voltar</Button>
+              <Button type="submit" disabled={saving || !reservationId || reservationId === 'none'}>
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                Iniciar viagem
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
