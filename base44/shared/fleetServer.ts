@@ -33,9 +33,23 @@ export async function accessRecordsFor(base44, userId) {
   return pageItems(page);
 }
 
+// Escolha determinística da associação efetiva: o registro ativo mais antigo.
+// Se uma gravação simultânea criar dois registros por um instante, as duas
+// requisições convergem para o MESMO registro, então nunca há dois perfis válidos.
+export function canonicalAccess(records) {
+  const actives = (records || [])
+    .filter((r) => r.active === true)
+    .sort((a, b) => {
+      const da = String(a.created_date || '');
+      const db = String(b.created_date || '');
+      if (da !== db) return da < db ? -1 : 1;
+      return String(a.id || '') < String(b.id || '') ? -1 : 1;
+    });
+  return actives[0] || null;
+}
+
 export async function activeAccess(base44, userId) {
-  const records = await accessRecordsFor(base44, userId);
-  return records.find((r) => r.active === true) || null;
+  return canonicalAccess(await accessRecordsFor(base44, userId));
 }
 
 export async function requireFleetRole(base44, user, roles) {
@@ -46,12 +60,15 @@ export async function requireFleetRole(base44, user, roles) {
   return access;
 }
 
+// Conta administradores por CONTA distinta: registros duplicados do mesmo
+// usuário nunca inflam o número de administradores ativos.
 export async function countActiveAdmins(base44) {
   const page = await base44.asServiceRole.entities.FleetAccess.filter(
     { fleet_role: 'fleet_admin', active: true },
     { limit: 100 }
   );
-  return pageItems(page).length;
+  const users = new Set(pageItems(page).map((r) => r.user_id).filter(Boolean));
+  return users.size;
 }
 
 export async function listAppUsers(base44) {

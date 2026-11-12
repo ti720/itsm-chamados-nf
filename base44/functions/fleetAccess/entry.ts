@@ -5,6 +5,7 @@ import {
   actorInfo,
   activeAccess,
   accessRecordsFor,
+  canonicalAccess,
   requireFleetRole,
   countActiveAdmins,
   listAppUsers,
@@ -70,10 +71,9 @@ export default async function (req) {
       const target = users.find((u) => u.id === targetUserId);
       if (!target) return Response.json({ error: 'Conta não encontrada.' }, { status: 404 });
 
-      const records = await accessRecordsFor(base44, targetUserId);
-      const current = records.find((r) => r.active === true) || records[0] || null;
+      const current = canonicalAccess(await accessRecordsFor(base44, targetUserId));
 
-      if (current && current.active === true && current.fleet_role === 'fleet_admin' && fleetRole !== 'fleet_admin') {
+      if (current && current.fleet_role === 'fleet_admin' && fleetRole !== 'fleet_admin') {
         const admins = await countActiveAdmins(base44);
         if (admins <= 1) {
           return Response.json({ error: 'A frota precisa de ao menos um Administrador de Frota ativo.' }, { status: 409 });
@@ -93,42 +93,56 @@ export default async function (req) {
         updated_at: now,
       };
 
-      let saved;
-      if (current) {
-        saved = await base44.asServiceRole.entities.FleetAccess.update(current.id, payload);
-      } else {
-        saved = await base44.asServiceRole.entities.FleetAccess.create({
-          ...payload,
-          granted_by_name: info.name,
-          granted_by_email: info.email,
-          granted_at: now,
-        });
-      }
+      // Gravação pela chave natural (user_id): a plataforma não suporta índice único,
+      // então duas chamadas simultâneas disputam o MESMO registro em vez de criar dois.
+      const upserted = await base44.asServiceRole.entities.FleetAccess.upsert([payload], { key: 'user_id' });
+      const written = (upserted?.records || [])[0];
+      if (!written) throw new Error('Não foi possível gravar o acesso.');
 
-      // Garante uma única associação ativa por usuário.
+      // Convergência: o registro ativo mais antigo é o canônico e recebe o estado
+      // desejado; qualquer outro registro ativo do mesmo usuário é inativado com
+      // condição verificada na escrita (CAS por id + estado ativo).
       const after = await accessRecordsFor(base44, targetUserId);
-      const duplicates = after.filter((r) => r.id !== saved.id && r.active === true);
-      for (const dup of duplicates) {
-        await base44.asServiceRole.entities.FleetAccess.update(dup.id, {
-          active: false,
-          updated_by_name: info.name,
-          updated_by_email: info.email,
-          updated_at: now,
-        });
+      const canonical = canonicalAccess(after) || written;
+      if (canonical.id !== written.id) {
+        await base44.asServiceRole.entities.FleetAccess.update(canonical.id, payload);
+      }
+      let duplicatesClosed = 0;
+      for (const dup of after) {
+        if (dup.id === canonical.id || dup.active !== true) continue;
+        const closed = await base44.asServiceRole.entities.FleetAccess.updateMany(
+          { id: dup.id, user_id: targetUserId, active: true },
+          {
+            $set: {
+              active: false,
+              updated_by_name: info.name,
+              updated_by_email: info.email,
+              updated_at: now,
+            },
+          }
+        );
+        if (closed?.updated) duplicatesClosed += closed.updated;
       }
 
+      const wasCreated = Number(upserted?.created || 0) > 0;
       await writeAudit(base44, {
         actor,
-        action: current ? 'acesso_alterado' : 'acesso_criado',
+        action: wasCreated ? 'acesso_criado' : 'acesso_alterado',
         resource_type: 'acesso',
-        resource_id: saved.id,
+        resource_id: canonical.id,
         resource_label: `${target.full_name} · ${fleetRole}`,
-        details: current
-          ? `Perfil anterior: ${current.fleet_role}${current.active === false ? ' (inativo)' : ''} → ${fleetRole}`
-          : `Novo acesso com perfil ${fleetRole}${notes ? ` — ${notes}` : ''}`,
+        details: `${wasCreated
+          ? `Novo acesso com perfil ${fleetRole}${notes ? ` — ${notes}` : ''}`
+          : `Perfil anterior: ${current ? current.fleet_role : 'inativo'} → ${fleetRole}`}${
+          duplicatesClosed ? ' · gravação simultânea neutralizada' : ''
+        }`,
       });
 
-      return Response.json({ ok: true, access: saved, duplicatesClosed: duplicates.length });
+      return Response.json({
+        ok: true,
+        access: { ...canonical, ...payload },
+        duplicatesClosed,
+      });
     }
 
     if (action === 'deactivate') {
@@ -178,8 +192,6 @@ export default async function (req) {
         return deny(403, 'Somente o gestor do ITSM pode ativar o primeiro Administrador de Frota.');
       }
 
-      const records = await accessRecordsFor(base44, user.id);
-      const current = records.find((r) => r.active === true) || records[0] || null;
       const now = nowManausISO();
       const payload = {
         user_id: user.id,
@@ -192,14 +204,9 @@ export default async function (req) {
         updated_by_email: info.email,
         updated_at: now,
       };
-      const saved = current
-        ? await base44.asServiceRole.entities.FleetAccess.update(current.id, payload)
-        : await base44.asServiceRole.entities.FleetAccess.create({
-            ...payload,
-            granted_by_name: info.name,
-            granted_by_email: info.email,
-            granted_at: now,
-          });
+      const upserted = await base44.asServiceRole.entities.FleetAccess.upsert([payload], { key: 'user_id' });
+      const saved = (upserted?.records || [])[0];
+      if (!saved) throw new Error('Não foi possível ativar o acesso.');
 
       await writeAudit(base44, {
         actor,
