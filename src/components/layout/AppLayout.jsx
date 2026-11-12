@@ -8,6 +8,7 @@ import { syncTime } from '@/lib/timeService';
 import Sidebar from './Sidebar';
 import SystemClock from './SystemClock';
 import RouteGuard from './RouteGuard';
+import BackButton from './BackButton';
 import ChatNotificationPopup from '@/components/tickets/ChatNotificationPopup';
 import { FleetProvider, useFleet } from '@/lib/FleetContext';
 
@@ -78,6 +79,7 @@ export default function AppLayout() {
         </header>
 
         <main className="flex-1 overflow-y-auto">
+          <BackButton />
           <RouteGuard user={user}>
             <Outlet context={{ user }} />
           </RouteGuard>
