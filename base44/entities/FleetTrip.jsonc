@@ -1,0 +1,135 @@
+{
+  "name": "FleetTrip",
+  "type": "object",
+  "title": "Viagem",
+  "description": "Viagem operacional do m\u00f3dulo Driver, vinculada ao motorista, ve\u00edculo e reserva. Acesso somente pelas fun\u00e7\u00f5es de backend.",
+  "properties": {
+    "protocol": {
+      "type": "string",
+      "description": "Protocolo da viagem"
+    },
+    "reservation_id": {
+      "type": "string",
+      "description": "Reserva aprovada de origem"
+    },
+    "request_id": {
+      "type": "string",
+      "description": "Solicita\u00e7\u00e3o de origem"
+    },
+    "vehicle_id": {
+      "type": "string"
+    },
+    "vehicle_plate": {
+      "type": "string"
+    },
+    "vehicle_label": {
+      "type": "string"
+    },
+    "driver_id": {
+      "type": "string",
+      "description": "ID da conta do motorista"
+    },
+    "driver_name": {
+      "type": "string"
+    },
+    "driver_email": {
+      "type": "string"
+    },
+    "driver_record_id": {
+      "type": "string",
+      "description": "Cadastro de motorista da frota vinculado"
+    },
+    "destination": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "em_andamento",
+        "finalizada"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ],
+      "default": "em_andamento",
+      "description": "Situa\u00e7\u00e3o da viagem"
+    },
+    "started_at": {
+      "type": "string",
+      "description": "Data/hora de in\u00edcio (GMT-4)"
+    },
+    "start_odometer": {
+      "type": "number",
+      "description": "Quilometragem inicial"
+    },
+    "start_fuel_percent": {
+      "type": "number",
+      "description": "N\u00edvel de combust\u00edvel na sa\u00edda (%)"
+    },
+    "start_latitude": {
+      "type": "number"
+    },
+    "start_longitude": {
+      "type": "number"
+    },
+    "ended_at": {
+      "type": "string",
+      "description": "Data/hora de encerramento (GMT-4)"
+    },
+    "end_odometer": {
+      "type": "number",
+      "description": "Quilometragem final"
+    },
+    "end_fuel_percent": {
+      "type": "number",
+      "description": "N\u00edvel de combust\u00edvel na devolu\u00e7\u00e3o (%)"
+    },
+    "end_latitude": {
+      "type": "number"
+    },
+    "end_longitude": {
+      "type": "number"
+    },
+    "distance_km": {
+      "type": "number",
+      "description": "Dist\u00e2ncia percorrida (km)"
+    },
+    "departure_checklist_id": {
+      "type": "string"
+    },
+    "return_checklist_id": {
+      "type": "string"
+    },
+    "signature_name": {
+      "type": "string",
+      "description": "Assinatura informada pelo motorista no encerramento"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "vehicle_id",
+    "driver_id",
+    "status",
+    "started_at"
+  ],
+  "rls": {
+    "read": false,
+    "create": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "delete": false
+  }
+}

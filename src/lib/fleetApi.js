@@ -47,4 +47,15 @@ export const fleetApi = {
     decide: (data) => call('fleetReservations', { action: 'decide', ...data }),
     cancel: (data) => call('fleetReservations', { action: 'cancel', ...data }),
   },
+  trips: {
+    board: () => call('fleetTrips', { action: 'board' }),
+    list: () => call('fleetTrips', { action: 'list' }),
+    trip: (id) => call('fleetTrips', { action: 'trip', id }),
+    start: (data) => call('fleetTrips', { action: 'start', ...data }),
+    checklist: (data) => call('fleetTrips', { action: 'checklist', ...data }),
+    finish: (data) => call('fleetTrips', { action: 'finish', ...data }),
+    fuel: (data) => call('fleetTrips', { action: 'fuel', ...data }),
+    incident: (data) => call('fleetTrips', { action: 'incident', ...data }),
+    incidents: () => call('fleetTrips', { action: 'incidents' }),
+  },
 };

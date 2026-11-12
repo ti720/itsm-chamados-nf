@@ -1,0 +1,76 @@
+{
+  "name": "FleetFueling",
+  "type": "object",
+  "title": "Abastecimento",
+  "description": "Abastecimento registrado pelo motorista durante a viagem. Acesso somente pelas fun\u00e7\u00f5es de backend.",
+  "properties": {
+    "trip_id": {
+      "type": "string"
+    },
+    "vehicle_id": {
+      "type": "string"
+    },
+    "vehicle_plate": {
+      "type": "string"
+    },
+    "driver_id": {
+      "type": "string"
+    },
+    "driver_name": {
+      "type": "string"
+    },
+    "fuel_type": {
+      "type": "string",
+      "enum": [
+        "Gasolina",
+        "Etanol",
+        "Diesel",
+        "Flex",
+        "GNV",
+        "El\u00e9trico",
+        "H\u00edbrido"
+      ]
+    },
+    "liters": {
+      "type": "number",
+      "description": "Quantidade em litros"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Valor em reais"
+    },
+    "odometer": {
+      "type": "number",
+      "description": "Quilometragem no abastecimento"
+    },
+    "receipt_photo": {
+      "type": "string",
+      "description": "Foto do comprovante"
+    },
+    "occurred_at": {
+      "type": "string",
+      "description": "Data/hora do registro (GMT-4)"
+    }
+  },
+  "required": [
+    "trip_id",
+    "vehicle_id",
+    "fuel_type",
+    "liters",
+    "occurred_at"
+  ],
+  "rls": {
+    "read": false,
+    "create": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "delete": false
+  }
+}

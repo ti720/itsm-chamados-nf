@@ -1,0 +1,100 @@
+{
+  "name": "FleetChecklist",
+  "type": "object",
+  "title": "Checklist de Vistoria",
+  "description": "Vistoria de sa\u00edda ou retorno de uma viagem. Acesso somente pelas fun\u00e7\u00f5es de backend.",
+  "properties": {
+    "trip_id": {
+      "type": "string"
+    },
+    "vehicle_id": {
+      "type": "string"
+    },
+    "vehicle_plate": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "saida",
+        "retorno"
+      ],
+      "enumColors": [
+        "blue",
+        "green"
+      ],
+      "description": "Momento da vistoria"
+    },
+    "items": {
+      "type": "array",
+      "description": "Itens inspecionados",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "avaria"
+            ]
+          },
+          "observation": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "photos": {
+      "type": "array",
+      "description": "Evid\u00eancias fotogr\u00e1ficas",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ok_count": {
+      "type": "number"
+    },
+    "issue_count": {
+      "type": "number"
+    },
+    "signature_name": {
+      "type": "string",
+      "description": "Confirma\u00e7\u00e3o do motorista"
+    },
+    "confirmed_by_name": {
+      "type": "string"
+    },
+    "confirmed_by_email": {
+      "type": "string"
+    },
+    "confirmed_at": {
+      "type": "string",
+      "description": "Data/hora da confirma\u00e7\u00e3o (GMT-4)"
+    }
+  },
+  "required": [
+    "trip_id",
+    "type",
+    "items"
+  ],
+  "rls": {
+    "read": false,
+    "create": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "delete": false
+  }
+}

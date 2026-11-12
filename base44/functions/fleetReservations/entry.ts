@@ -60,7 +60,9 @@ export default async function (req) {
     const fleetRole = callerAccess?.fleet_role || '';
     const actor = { ...info, fleet_role: fleetRole };
     const canManage = MANAGE_ROLES.includes(fleetRole);
-    const isRequester = fleetRole === 'requester';
+    // Sem associação de frota, o usuário autenticado atua como solicitante implícito
+    // e só alcança as próprias solicitações (nunca dados de terceiros).
+    const isRequester = fleetRole === 'requester' || !fleetRole;
 
     const deny = async (message, resourceType = 'solicitacao') => {
       await auditDenied(base44, {
@@ -73,7 +75,6 @@ export default async function (req) {
       return Response.json({ error: message }, { status: 403 });
     };
 
-    if (!fleetRole) return deny('Sua conta não possui perfil ativo no módulo de frota.');
     if (fleetRole === 'driver') {
       return deny('O perfil Motorista não possui operações de reserva nesta etapa.');
     }

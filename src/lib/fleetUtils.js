@@ -56,6 +56,16 @@ export const REQUEST_STATUS_STYLES = {
   cancelada: 'bg-muted text-muted-foreground border-border',
 };
 
+export const TRIP_STATUS = {
+  em_andamento: 'Em andamento',
+  finalizada: 'Finalizada',
+};
+
+export const TRIP_STATUS_STYLES = {
+  em_andamento: 'bg-primary/10 text-primary border-primary/25',
+  finalizada: 'bg-success/15 text-success border-success/25',
+};
+
 export const ACCESS_ROLE_STYLES = {
   fleet_admin: 'bg-primary/10 text-primary border-primary/25',
   fleet_manager: 'bg-chart-5/15 text-chart-5 border-chart-5/25',
@@ -81,6 +91,12 @@ export const AUDIT_ACTIONS = {
   reserva_criada: 'Reserva criada',
   reserva_cancelada: 'Reserva cancelada',
   reserva_conflito: 'Conflito de reserva',
+  viagem_iniciada: 'Viagem iniciada',
+  viagem_encerrada: 'Viagem encerrada',
+  checklist_saida: 'Checklist de saída',
+  checklist_retorno: 'Checklist de retorno',
+  abastecimento_registrado: 'Abastecimento registrado',
+  ocorrencia_registrada: 'Ocorrência registrada',
 };
 
 export function canManage(role) {
@@ -120,6 +136,22 @@ export function formatDate(value) {
   const parts = text.split('-');
   if (parts.length !== 3) return String(value);
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+export function formatDuration(fromIso, toIso) {
+  if (!fromIso) return '—';
+  const start = new Date(fromIso).getTime();
+  const end = toIso ? new Date(toIso).getTime() : Date.now();
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return '—';
+  const minutes = Math.floor((end - start) / 60000);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours > 0 ? `${hours}h ${String(rest).padStart(2, '0')}min` : `${rest}min`;
+}
+
+export function formatKm(value) {
+  if (value === 0 || value) return `${new Intl.NumberFormat('pt-BR').format(Number(value))} km`;
+  return '—';
 }
 
 export function formatNumber(value) {

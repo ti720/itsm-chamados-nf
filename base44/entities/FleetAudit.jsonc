@@ -27,7 +27,13 @@
         "solicitacao_cancelada",
         "reserva_criada",
         "reserva_cancelada",
-        "reserva_conflito"
+        "reserva_conflito",
+        "viagem_iniciada",
+        "viagem_encerrada",
+        "checklist_saida",
+        "checklist_retorno",
+        "abastecimento_registrado",
+        "ocorrencia_registrada"
       ],
       "enumColors": [
         "green",
@@ -46,7 +52,13 @@
         "gray",
         "green",
         "gray",
-        "red"
+        "red",
+        "blue",
+        "green",
+        "blue",
+        "blue",
+        "purple",
+        "yellow"
       ]
     },
     "result": {
@@ -82,6 +94,7 @@
         "motorista",
         "solicitacao",
         "reserva",
+        "viagem",
         "modulo"
       ]
     },

@@ -4,6 +4,7 @@ import UserHome from './UserHome';
 import StaffHome from './StaffHome';
 import PedidoSaida from './PedidoSaida';
 import PendingExitAlert from '@/components/saida/PendingExitAlert';
+import FleetQuickAccess from '@/components/fleet/FleetQuickAccess';
 
 export default function Home() {
   const { user } = useOutletContext();
@@ -18,6 +19,7 @@ export default function Home() {
   return (
     <>
       <PendingExitAlert user={user} />
+      <FleetQuickAccess />
       {content}
     </>
   );

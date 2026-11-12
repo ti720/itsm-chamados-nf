@@ -1,6 +1,6 @@
 import React from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
-import { LayoutDashboard, Truck, Users, ShieldCheck, ScrollText, CalendarPlus } from 'lucide-react';
+import { LayoutDashboard, Truck, Users, ShieldCheck, ScrollText, CalendarPlus, Route, Car } from 'lucide-react';
 import { useFleet } from '@/lib/FleetContext';
 import { FLEET_ROLES, canManage } from '@/lib/fleetUtils';
 import { Badge } from '@/components/ui/badge';
@@ -15,9 +15,11 @@ function navFor(role) {
   if (canManage(role)) {
     items.push({ to: '/frota/veiculos', label: 'Veículos', icon: Truck });
     items.push({ to: '/frota/motoristas', label: 'Motoristas', icon: Users });
+    items.push({ to: '/frota/operacoes', label: 'Operação', icon: Route });
     items.push({ to: '/frota/auditoria', label: 'Auditoria', icon: ScrollText });
   }
   if (role === 'driver') {
+    items.push({ to: '/frota/motorista', label: 'Área do motorista', icon: Car });
     items.push({ to: '/frota/motoristas', label: 'Meu cadastro', icon: Users });
   }
   if (role === 'fleet_admin') {

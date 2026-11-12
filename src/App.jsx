@@ -39,6 +39,15 @@ import FleetVehicles from './pages/fleet/FleetVehicles';
 import FleetDrivers from './pages/fleet/FleetDrivers';
 import FleetAccess from './pages/fleet/FleetAccess';
 import FleetAudit from './pages/fleet/FleetAudit';
+import FleetOps from './pages/fleet/FleetOps';
+import VehicleRequestPage from './pages/fleet/VehicleRequestPage';
+import DriverLayout from './components/fleet/DriverLayout';
+import DriverHome from './pages/fleet/DriverHome';
+import DriverTrip from './pages/fleet/DriverTrip';
+import DriverChecklist from './pages/fleet/DriverChecklist';
+import DriverFuel from './pages/fleet/DriverFuel';
+import DriverIncident from './pages/fleet/DriverIncident';
+import DriverAssistant from './pages/fleet/DriverAssistant';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -101,7 +110,19 @@ const AuthenticatedApp = () => {
           <Route path="motoristas" element={<FleetDrivers />} />
           <Route path="acessos" element={<FleetAccess />} />
           <Route path="auditoria" element={<FleetAudit />} />
+          <Route path="operacoes" element={<FleetOps />} />
         </Route>
+        {/* Área operacional do motorista — perfil de frota Motorista */}
+        <Route path="/frota/motorista" element={<DriverLayout />}>
+          <Route index element={<DriverHome />} />
+          <Route path="viagem/:tripId" element={<DriverTrip />} />
+          <Route path="checklist/:tripId/:tipo" element={<DriverChecklist />} />
+          <Route path="abastecimento/:tripId" element={<DriverFuel />} />
+          <Route path="ocorrencia/:tripId" element={<DriverIncident />} />
+          <Route path="assistente" element={<DriverAssistant />} />
+        </Route>
+        {/* Solicitação de veículo — qualquer usuário autenticado */}
+        <Route path="/frota/solicitar" element={<VehicleRequestPage />} />
       </Route>
       <Route path="/validar-saida/:id" element={<ValidarSaida />} />
       <Route path="*" element={<PageNotFound />} />
