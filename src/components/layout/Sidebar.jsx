@@ -23,9 +23,7 @@ const navByRole = {
   ],
   manager: [
     { path: '/', label: 'Início', icon: 'Home' },
-    { path: '/dashboard', label: 'Dashboard', icon: 'BarChart3' },
     { path: '/painel-tecnico', label: 'Painel Técnico', icon: 'Monitor' },
-    { path: '/chamados', label: 'Todos os Chamados', icon: 'List' },
     { path: '/relatorios', label: 'Relatórios', icon: 'FileText' },
     { path: '/sala-reuniao', label: 'Sala de Reunião', icon: 'CalendarDays' },
     { path: '/sala-reuniao/admin', label: 'Painel Sala', icon: 'BarChart3' },
