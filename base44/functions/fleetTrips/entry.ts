@@ -87,18 +87,23 @@ export default async function (req) {
       const activeTrip = await activeTripFor(base44, user.id);
       const now = nowManausISO();
 
-      const resPage = await base44.asServiceRole.entities.FleetReservation.filter(
-        { status: 'ativa' },
-        { sort: 'start_at', limit: 100 }
-      );
+      // Reservas encaminhadas ao motorista pela aprovação da solicitação.
+      // Reservas antigas sem motorista definido continuam visíveis para todos.
+      const [resPage, vehiclePage] = await Promise.all([
+        base44.asServiceRole.entities.FleetReservation.filter(
+          { status: 'ativa' },
+          { sort: 'start_at', limit: 100 }
+        ),
+        base44.asServiceRole.entities.FleetVehicle.filter({ status: 'ativo' }, { limit: 300 }),
+      ]);
+      const activeVehicles = new Map(pageItems(vehiclePage).map((v) => [v.id, v]));
       const reservations = [];
+      const assigned = [];
       for (const reservation of pageItems(resPage)) {
-        if (!(String(reservation.start_at || '') <= now && String(reservation.end_at || '') >= now)) {
-          continue;
-        }
-        const vehicle = await getOrNull(base44, 'FleetVehicle', reservation.vehicle_id);
-        if (!vehicle || vehicle.status !== 'ativo') continue;
-        reservations.push({
+        if (reservation.driver_id && reservation.driver_id !== user.id) continue;
+        const vehicle = activeVehicles.get(reservation.vehicle_id);
+        if (!vehicle) continue;
+        const item = {
           id: reservation.id,
           request_id: reservation.request_id || '',
           protocol: reservation.protocol || '',
@@ -110,7 +115,14 @@ export default async function (req) {
           start_at: reservation.start_at,
           end_at: reservation.end_at,
           requester_name: reservation.requester_name || '',
-        });
+        };
+        const start = String(reservation.start_at || '');
+        const end = String(reservation.end_at || '');
+        if (start <= now && end >= now) {
+          reservations.push(item);
+        } else if (reservation.driver_id === user.id && end >= now) {
+          assigned.push(item);
+        }
       }
 
       const lastPage = await base44.asServiceRole.entities.FleetTrip.filter(
@@ -122,6 +134,7 @@ export default async function (req) {
         driver: driver ? { id: driver.id, full_name: driver.full_name, cnh_category: driver.cnh_category || '' } : null,
         activeTrip,
         reservations,
+        assigned,
         lastTrips: pageItems(lastPage),
         serverNow: now,
       });

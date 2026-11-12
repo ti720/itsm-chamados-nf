@@ -2,7 +2,7 @@
   "name": "FleetReservation",
   "type": "object",
   "title": "Reserva de Ve\u00edculo",
-  "description": "Reserva criada a partir de uma solicita\u00e7\u00e3o aprovada. Acesso somente pelas fun\u00e7\u00f5es de backend.",
+  "description": "Reserva criada a partir de uma solicita\u00e7\u00e3o aprovada e encaminhada ao motorista dispon\u00edvel. Acesso somente pelas fun\u00e7\u00f5es de backend.",
   "properties": {
     "request_id": {
       "type": "string",
@@ -45,6 +45,20 @@
         "gray"
       ],
       "default": "ativa"
+    },
+    "driver_id": {
+      "type": "string",
+      "description": "Conta do motorista que recebeu a reserva na aprova\u00e7\u00e3o"
+    },
+    "driver_name": {
+      "type": "string"
+    },
+    "driver_email": {
+      "type": "string"
+    },
+    "driver_record_id": {
+      "type": "string",
+      "description": "Cadastro de motorista vinculado"
     },
     "created_by_name": {
       "type": "string"

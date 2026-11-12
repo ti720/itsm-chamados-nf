@@ -47,6 +47,39 @@ function periodLabel(startAt, endAt) {
   return `${startAt.slice(0, 16).replace('T', ' ')} até ${endAt.slice(0, 16).replace('T', ' ')} (GMT-4)`;
 }
 
+// Motorista disponível para receber a reserva: acesso ativo como Motorista,
+// cadastro ativo, sem viagem em andamento e sem reserva ativa no mesmo período.
+// Entre os disponíveis, assume o de menor carga (menos reservas ativas).
+async function availableDriverFor(base44, startAt, endAt) {
+  const [accessPage, driverPage, tripPage, reservationPage] = await Promise.all([
+    base44.asServiceRole.entities.FleetAccess.filter(
+      { fleet_role: 'driver', active: true },
+      { sort: 'created_date', limit: 200 }
+    ),
+    base44.asServiceRole.entities.FleetDriver.filter({ status: 'ativo' }, { limit: 300 }),
+    base44.asServiceRole.entities.FleetTrip.filter({ status: 'em_andamento' }, { limit: 200 }),
+    base44.asServiceRole.entities.FleetReservation.filter({ status: 'ativa' }, { limit: 500 }),
+  ]);
+
+  const driverRecords = pageItems(driverPage);
+  const busyDrivers = new Set(pageItems(tripPage).map((t) => t.driver_id).filter(Boolean));
+  const activeReservations = pageItems(reservationPage);
+
+  const candidates = pageItems(accessPage)
+    .filter((access) => access.user_id && !busyDrivers.has(access.user_id))
+    .map((access) => {
+      const record = driverRecords.find((d) => d.user_id === access.user_id);
+      if (!record) return null;
+      const assigned = activeReservations.filter((r) => r.driver_id === access.user_id);
+      if (assigned.some((r) => overlaps(startAt, endAt, r.start_at, r.end_at))) return null;
+      return { access, record, load: assigned.length };
+    })
+    .filter(Boolean);
+
+  candidates.sort((a, b) => a.load - b.load);
+  return candidates[0] || null;
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -275,6 +308,20 @@ export default async function (req) {
         );
       }
 
+      const driverPick = await availableDriverFor(base44, startAt, endAt);
+      if (!driverPick) {
+        await conflictAudit('Nenhum motorista disponível para o período solicitado');
+        return Response.json(
+          {
+            error:
+              'Nenhum motorista disponível para este período. Libere um motorista (sem viagem em andamento e sem reserva no horário) e aprove novamente.',
+          },
+          { status: 409 }
+        );
+      }
+      const assignedDriverName =
+        driverPick.record.full_name || driverPick.access.user_name || driverPick.access.user_email || '';
+
       const reservation = await base44.asServiceRole.entities.FleetReservation.create({
         request_id: id,
         protocol: request.protocol,
@@ -286,6 +333,10 @@ export default async function (req) {
         start_at: startAt,
         end_at: endAt,
         status: 'ativa',
+        driver_id: driverPick.access.user_id,
+        driver_name: assignedDriverName,
+        driver_email: driverPick.record.email || driverPick.access.user_email || '',
+        driver_record_id: driverPick.record.id,
         created_by_name: info.name,
       });
 
@@ -332,7 +383,7 @@ export default async function (req) {
         resource_type: 'reserva',
         resource_id: reservation.id,
         resource_label: `${request.vehicle_plate} · ${request.protocol}`,
-        details: periodLabel(startAt, endAt),
+        details: `${periodLabel(startAt, endAt)} · Encaminhada ao motorista ${assignedDriverName}`,
       });
       await writeAudit(base44, {
         actor,

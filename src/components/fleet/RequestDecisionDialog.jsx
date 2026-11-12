@@ -23,8 +23,15 @@ export default function RequestDecisionDialog({ open, onOpenChange, request, onD
     setBusy(decision);
     setError('');
     try {
-      await fleetApi.requests.decide({ id: request.id, decision, justification });
-      onDone(decision === 'aprovar' ? 'Solicitação aprovada e veículo reservado.' : 'Solicitação rejeitada.');
+      const result = await fleetApi.requests.decide({ id: request.id, decision, justification });
+      const driverName = result?.reservation?.driver_name;
+      onDone(
+        decision === 'aprovar'
+          ? driverName
+            ? `Solicitação aprovada e encaminhada ao motorista ${driverName}.`
+            : 'Solicitação aprovada e veículo reservado.'
+          : 'Solicitação rejeitada.'
+      );
       onOpenChange(false);
     } catch (err) {
       setError(err.message);
@@ -85,8 +92,8 @@ export default function RequestDecisionDialog({ open, onOpenChange, request, onD
         </div>
 
         <p className="text-[11px] text-muted-foreground">
-          A aprovação cria a reserva do veículo e só é concluída se não houver outra reserva aprovada no
-          mesmo período.
+          A aprovação cria a reserva do veículo e encaminha a viagem ao motorista disponível. Só é
+          concluída se não houver outra reserva aprovada no mesmo período.
         </p>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
