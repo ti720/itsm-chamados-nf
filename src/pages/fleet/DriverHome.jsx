@@ -15,7 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { fleetApi } from '@/lib/fleetApi';
-import { formatDuration, formatKm, formatManaus, formatPeriod } from '@/lib/fleetUtils';
+import { formatDuration, formatKm, formatManaus } from '@/lib/fleetUtils';
 import StartTripDialog from '@/components/fleet/StartTripDialog';
 
 function QuickTile({ icon: Icon, label, hint, to, href }) {
@@ -171,7 +171,9 @@ export default function DriverHome() {
                     <MapPin className="w-3.5 h-3.5 mt-0.5 text-muted-foreground shrink-0" />
                     <span>{item.destination}</span>
                   </p>
-                  <p className="text-[11px] text-muted-foreground">{formatPeriod(item.start_at, item.end_at)}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Data e hora são registradas no checklist de saída.
+                  </p>
                   <Button size="sm" className="w-full" onClick={() => openStart(item.id)}>
                     <Play className="w-4 h-4" /> Iniciar viagem
                   </Button>
@@ -180,32 +182,6 @@ export default function DriverHome() {
             ))
           )}
 
-          {(board?.assigned || []).length > 0 && (
-            <div className="space-y-2 pt-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Viagens encaminhadas a você
-              </p>
-              {board.assigned.map((item) => (
-                <Card key={item.id} className="border-primary/30 shadow-none">
-                  <CardContent className="p-3 space-y-1">
-                    <p className="text-sm font-semibold">
-                      {item.vehicle_plate} · {item.vehicle_label}
-                    </p>
-                    <p className="text-xs flex items-start gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 mt-0.5 text-muted-foreground shrink-0" />
-                      <span>{item.destination}</span>
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {item.protocol} · {formatPeriod(item.start_at, item.end_at)}
-                    </p>
-                    <p className="text-[10px] text-primary font-medium">
-                      A viagem é liberada no início do período reservado.
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
         </div>
       )}
 

@@ -143,6 +143,14 @@ export function todayManaus() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Manaus' });
 }
 
+export function nowManausTime() {
+  return new Date().toLocaleTimeString('en-GB', {
+    timeZone: 'America/Manaus',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export function formatDate(value) {
   if (!value) return '—';
   const text = String(value).slice(0, 10);

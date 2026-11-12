@@ -50,7 +50,7 @@ function periodLabel(startAt, endAt) {
 // Motorista disponível para receber a reserva: acesso ativo como Motorista,
 // cadastro ativo, sem viagem em andamento e sem reserva ativa no mesmo período.
 // Entre os disponíveis, assume o de menor carga (menos reservas ativas).
-async function availableDriverFor(base44, startAt, endAt) {
+async function availableDriverFor(base44) {
   const [accessPage, driverPage, tripPage, reservationPage] = await Promise.all([
     base44.asServiceRole.entities.FleetAccess.filter(
       { fleet_role: 'driver', active: true },
@@ -71,7 +71,6 @@ async function availableDriverFor(base44, startAt, endAt) {
       const record = driverRecords.find((d) => d.user_id === access.user_id);
       if (!record) return null;
       const assigned = activeReservations.filter((r) => r.driver_id === access.user_id);
-      if (assigned.some((r) => overlaps(startAt, endAt, r.start_at, r.end_at))) return null;
       return { access, record, load: assigned.length };
     })
     .filter(Boolean);
@@ -155,21 +154,8 @@ export default async function (req) {
       if (!destination) return Response.json({ error: 'Informe o destino.' }, { status: 400 });
       if (!purpose) return Response.json({ error: 'Informe a finalidade da utilização.' }, { status: 400 });
 
-      const startAt = toManausISO(body?.departure_date, body?.departure_time);
-      const endAt = toManausISO(body?.return_date, body?.return_time);
-      if (!startAt) {
-        return Response.json({ error: 'Informe a data e o horário de saída.' }, { status: 400 });
-      }
-      if (!endAt) {
-        return Response.json({ error: 'Informe a data e o horário previstos de retorno.' }, { status: 400 });
-      }
-      if (endAt <= startAt) {
-        return Response.json(
-          { error: 'O retorno previsto deve ser posterior à saída.' },
-          { status: 400 }
-        );
-      }
-
+      // A solicitação não leva data/hora: várias solicitações podem conviver no
+      // mesmo período. Os horários reais são registrados nos checklists.
       const stamp = nowManausISO();
       const suffix = String(Math.floor(Math.random() * 900) + 100);
       const protocol = `FR-${stamp.slice(0, 10).replace(/-/g, '')}-${stamp.slice(11, 19).replace(/:/g, '')}-${suffix}`;
@@ -183,8 +169,6 @@ export default async function (req) {
         vehicle_plate: vehicle.plate,
         vehicle_label: [vehicle.brand, vehicle.model].filter(Boolean).join(' '),
         destination,
-        departure_at: startAt,
-        return_at: endAt,
         purpose,
         status: 'pendente',
       });
@@ -195,7 +179,7 @@ export default async function (req) {
         resource_type: 'solicitacao',
         resource_id: saved.id,
         resource_label: `${protocol} · ${vehicle.plate} · ${destination}`,
-        details: periodLabel(startAt, endAt),
+        details: 'Solicitação sem horário definido',
       });
 
       return Response.json({ ok: true, request: saved });
@@ -285,36 +269,13 @@ export default async function (req) {
         );
       }
 
-      const startAt = String(request.departure_at || '');
-      const endAt = String(request.return_at || '');
-      if (endAt <= startAt) {
-        return Response.json(
-          { error: 'O retorno previsto deve ser posterior à saída.' },
-          { status: 409 }
-        );
-      }
-
-      const existing = await activeReservationsFor(base44, request.vehicle_id);
-      const conflict = firstConflict(existing, startAt, endAt, request.reservation_id || '');
-      if (conflict) {
-        await conflictAudit(
-          `Conflito com a reserva ${conflict.protocol || conflict.id} (${periodLabel(conflict.start_at, conflict.end_at)})`
-        );
-        return Response.json(
-          {
-            error: `Já existe uma reserva aprovada para o veículo ${vehicle.plate} neste período.`,
-          },
-          { status: 409 }
-        );
-      }
-
-      const driverPick = await availableDriverFor(base44, startAt, endAt);
+      const driverPick = await availableDriverFor(base44);
       if (!driverPick) {
-        await conflictAudit('Nenhum motorista disponível para o período solicitado');
+        await conflictAudit('Nenhum motorista disponível (todos em viagem)');
         return Response.json(
           {
             error:
-              'Nenhum motorista disponível para este período. Libere um motorista (sem viagem em andamento e sem reserva no horário) e aprove novamente.',
+              'Nenhum motorista disponível no momento. Encerre a viagem em andamento de um motorista e aprove novamente.',
           },
           { status: 409 }
         );
@@ -330,8 +291,6 @@ export default async function (req) {
         requester_id: request.requester_id,
         requester_name: request.requester_name,
         destination: request.destination,
-        start_at: startAt,
-        end_at: endAt,
         status: 'ativa',
         driver_id: driverPick.access.user_id,
         driver_name: assignedDriverName,
@@ -339,36 +298,6 @@ export default async function (req) {
         driver_record_id: driverPick.record.id,
         created_by_name: info.name,
       });
-
-      // Convergência sob concorrência: se uma aprovação simultânea criou outra
-      // reserva sobreposta, sobrevive apenas a mais antiga; esta é desfeita.
-      const rivals = (await activeReservationsFor(base44, request.vehicle_id)).filter(
-        (r) => r.id !== reservation.id && overlaps(startAt, endAt, r.start_at, r.end_at)
-      );
-      const ours = `${String(reservation.created_date || '')}|${reservation.id}`;
-      const lost = rivals.some((r) => `${String(r.created_date || '')}|${r.id}` < ours);
-
-      if (lost) {
-        await base44.asServiceRole.entities.FleetReservation.update(reservation.id, {
-          status: 'cancelada',
-          cancelled_at: nowManausISO(),
-          cancelled_reason: 'Aprovação simultânea para o mesmo período',
-        });
-        await base44.asServiceRole.entities.FleetRequest.update(id, {
-          status: 'pendente',
-          decision: '',
-          justification: '',
-          decided_at: '',
-          decided_by_name: '',
-          decided_by_email: '',
-          reservation_id: '',
-        });
-        await conflictAudit('Conflito detectado na confirmação da reserva (aprovação simultânea)');
-        return Response.json(
-          { error: 'Outra reserva foi aprovada para este veículo no mesmo período.' },
-          { status: 409 }
-        );
-      }
 
       const saved = await base44.asServiceRole.entities.FleetRequest.update(id, {
         ...decidedFields,
@@ -383,7 +312,7 @@ export default async function (req) {
         resource_type: 'reserva',
         resource_id: reservation.id,
         resource_label: `${request.vehicle_plate} · ${request.protocol}`,
-        details: `${periodLabel(startAt, endAt)} · Encaminhada ao motorista ${assignedDriverName}`,
+        details: `Encaminhada ao motorista ${assignedDriverName}`,
       });
       await writeAudit(base44, {
         actor,

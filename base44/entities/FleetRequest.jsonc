@@ -35,11 +35,11 @@
     },
     "departure_at": {
       "type": "string",
-      "description": "Data/hora de sa\u00edda (ISO com fuso de Manaus -04:00)"
+      "description": "Campo legado (n\u00e3o usado): hor\u00e1rios s\u00e3o registrados nos checklists"
     },
     "return_at": {
       "type": "string",
-      "description": "Data/hora prevista de retorno (ISO com fuso de Manaus -04:00)"
+      "description": "Campo legado (n\u00e3o usado): hor\u00e1rios s\u00e3o registrados nos checklists"
     },
     "purpose": {
       "type": "string",
@@ -103,8 +103,6 @@
     "requester_id",
     "vehicle_id",
     "destination",
-    "departure_at",
-    "return_at",
     "purpose",
     "status"
   ],

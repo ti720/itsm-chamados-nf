@@ -7,13 +7,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
 import { FUEL_LEVEL_OPTIONS, blankItems } from '@/lib/fleetChecklist';
+import { nowManausTime, todayManaus } from '@/lib/fleetUtils';
 import { useGeoLocation } from '@/hooks/useGeoLocation';
 import ChecklistForm from '@/components/fleet/ChecklistForm';
+import ChecklistDateTimeFields from '@/components/fleet/ChecklistDateTimeFields';
 
 // Etapa 1: checklist de retorno (quando ainda não registrado). Etapa 2: dados de encerramento.
 export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnChecklist, onFinished }) {
   const [step, setStep] = useState('data');
   const [items, setItems] = useState(blankItems());
+  const [eventDate, setEventDate] = useState('');
+  const [eventTime, setEventTime] = useState('');
   const [odometer, setOdometer] = useState('');
   const [fuelPercent, setFuelPercent] = useState('50');
   const [signature, setSignature] = useState('');
@@ -27,6 +31,8 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
     if (!open) return;
     setStep(hasReturnChecklist ? 'data' : 'checklist');
     setItems(blankItems());
+    setEventDate(todayManaus());
+    setEventTime(nowManausTime());
     setOdometer(trip?.start_odometer ? String(trip.start_odometer) : '');
     setFuelPercent('50');
     setSignature('');
@@ -46,6 +52,8 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
           trip_id: trip.id,
           type: 'retorno',
           items,
+          event_date: eventDate,
+          event_time: eventTime,
           signature_name: signature,
         });
       }
@@ -80,10 +88,21 @@ export default function FinishTripDialog({ open, onOpenChange, trip, hasReturnCh
             <p className="text-[11px] text-muted-foreground">
               Vistoria de devolução do veículo. Ela precisa ser registrada antes de encerrar a viagem.
             </p>
+            <ChecklistDateTimeFields
+              type="retorno"
+              date={eventDate}
+              time={eventTime}
+              onDateChange={setEventDate}
+              onTimeChange={setEventTime}
+            />
             <ChecklistForm items={items} setItem={setItem} />
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-              <Button type="button" onClick={() => setStep('data')} disabled={answered < items.length}>
+              <Button
+                type="button"
+                onClick={() => setStep('data')}
+                disabled={answered < items.length || !eventDate || !eventTime}
+              >
                 Continuar
               </Button>
             </DialogFooter>

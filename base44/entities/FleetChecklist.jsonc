@@ -2,7 +2,7 @@
   "name": "FleetChecklist",
   "type": "object",
   "title": "Checklist de Vistoria",
-  "description": "Vistoria de sa\u00edda ou retorno de uma viagem. Acesso somente pelas fun\u00e7\u00f5es de backend.",
+  "description": "Vistoria de sa\u00edda ou retorno de uma viagem, com data e hora do evento. Acesso somente pelas fun\u00e7\u00f5es de backend.",
   "properties": {
     "trip_id": {
       "type": "string"
@@ -60,6 +60,18 @@
       "items": {
         "type": "string"
       }
+    },
+    "event_date": {
+      "type": "string",
+      "description": "Data do evento do checklist (YYYY-MM-DD): sa\u00edda ou retorno"
+    },
+    "event_time": {
+      "type": "string",
+      "description": "Hora do evento do checklist (HH:MM)"
+    },
+    "occurred_at": {
+      "type": "string",
+      "description": "Data/hora do evento em ISO com fuso de Manaus (-04:00)"
     },
     "ok_count": {
       "type": "number"

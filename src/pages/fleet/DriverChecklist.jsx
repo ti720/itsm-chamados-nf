@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { fleetApi } from '@/lib/fleetApi';
 import { CHECKLIST_ITEMS, CHECKLIST_TYPES, blankItems } from '@/lib/fleetChecklist';
+import { nowManausTime, todayManaus } from '@/lib/fleetUtils';
 import ChecklistForm from '@/components/fleet/ChecklistForm';
+import ChecklistDateTimeFields from '@/components/fleet/ChecklistDateTimeFields';
 
 export default function DriverChecklist() {
   const { tripId, tipo } = useParams();
@@ -17,6 +19,8 @@ export default function DriverChecklist() {
   const [trip, setTrip] = useState(null);
   const [departureDone, setDepartureDone] = useState(true);
   const [items, setItems] = useState(blankItems());
+  const [eventDate, setEventDate] = useState(todayManaus());
+  const [eventTime, setEventTime] = useState(nowManausTime());
   const [signature, setSignature] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,6 +51,8 @@ export default function DriverChecklist() {
             })
           );
           setSignature(existing.signature_name || '');
+          if (existing.event_date) setEventDate(existing.event_date);
+          if (existing.event_time) setEventTime(existing.event_time);
         }
       } catch (err) {
         if (alive) setError(err.message);
@@ -72,12 +78,18 @@ export default function DriverChecklist() {
       setError('Avalie todos os itens da vistoria.');
       return;
     }
+    if (!eventDate || !eventTime) {
+      setError(`Informe a data e a hora de ${type === 'retorno' ? 'retorno' : 'saída'}.`);
+      return;
+    }
     setSaving(true);
     try {
       await fleetApi.trips.checklist({
         trip_id: tripId,
         type,
         items,
+        event_date: eventDate,
+        event_time: eventTime,
         signature_name: signature,
       });
       navigate(`/frota/motorista/viagem/${tripId}`);
@@ -122,6 +134,13 @@ export default function DriverChecklist() {
         </Card>
       ) : (
         <form onSubmit={submit} className="space-y-3">
+          <ChecklistDateTimeFields
+            type={type}
+            date={eventDate}
+            time={eventTime}
+            onDateChange={setEventDate}
+            onTimeChange={setEventTime}
+          />
           <ChecklistForm items={items} setItem={setItem} />
 
           <Card className="shadow-none">

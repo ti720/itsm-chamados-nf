@@ -87,23 +87,27 @@ export default async function (req) {
       const activeTrip = await activeTripFor(base44, user.id);
       const now = nowManausISO();
 
-      // Reservas encaminhadas ao motorista pela aprovação da solicitação.
-      // Reservas antigas sem motorista definido continuam visíveis para todos.
-      const [resPage, vehiclePage] = await Promise.all([
+      // Reservas ativas encaminhadas ao motorista. Não há período definido na
+      // reserva: ela continua disponível até ser usada em uma viagem ou cancelada.
+      const [resPage, vehiclePage, tripPage] = await Promise.all([
         base44.asServiceRole.entities.FleetReservation.filter(
           { status: 'ativa' },
-          { sort: 'start_at', limit: 100 }
+          { sort: '-created_date', limit: 100 }
         ),
         base44.asServiceRole.entities.FleetVehicle.filter({ status: 'ativo' }, { limit: 300 }),
+        base44.asServiceRole.entities.FleetTrip.filter({ driver_id: user.id }, { limit: 300 }),
       ]);
       const activeVehicles = new Map(pageItems(vehiclePage).map((v) => [v.id, v]));
+      const usedReservations = new Set(
+        pageItems(tripPage).map((t) => t.reservation_id).filter(Boolean)
+      );
       const reservations = [];
-      const assigned = [];
       for (const reservation of pageItems(resPage)) {
         if (reservation.driver_id && reservation.driver_id !== user.id) continue;
+        if (usedReservations.has(reservation.id)) continue;
         const vehicle = activeVehicles.get(reservation.vehicle_id);
         if (!vehicle) continue;
-        const item = {
+        reservations.push({
           id: reservation.id,
           request_id: reservation.request_id || '',
           protocol: reservation.protocol || '',
@@ -112,17 +116,8 @@ export default async function (req) {
           vehicle_label: [vehicle.brand, vehicle.model].filter(Boolean).join(' '),
           odometer: vehicle.odometer || 0,
           destination: reservation.destination || '',
-          start_at: reservation.start_at,
-          end_at: reservation.end_at,
           requester_name: reservation.requester_name || '',
-        };
-        const start = String(reservation.start_at || '');
-        const end = String(reservation.end_at || '');
-        if (start <= now && end >= now) {
-          reservations.push(item);
-        } else if (reservation.driver_id === user.id && end >= now) {
-          assigned.push(item);
-        }
+        });
       }
 
       const lastPage = await base44.asServiceRole.entities.FleetTrip.filter(
@@ -134,7 +129,6 @@ export default async function (req) {
         driver: driver ? { id: driver.id, full_name: driver.full_name, cnh_category: driver.cnh_category || '' } : null,
         activeTrip,
         reservations,
-        assigned,
         lastTrips: pageItems(lastPage),
         serverNow: now,
       });
@@ -214,14 +208,14 @@ export default async function (req) {
         );
       }
 
-      const now = nowManausISO();
-      if (now < String(reservation.start_at || '')) {
-        return Response.json({ error: 'O período da reserva ainda não começou.' }, { status: 409 });
-      }
-      if (now > String(reservation.end_at || '')) {
-        return Response.json({ error: 'O período da reserva já terminou.' }, { status: 409 });
+      if (reservation.driver_id && reservation.driver_id !== user.id) {
+        return Response.json(
+          { error: 'Esta reserva foi encaminhada a outro motorista.' },
+          { status: 409 }
+        );
       }
 
+      const now = nowManausISO();
       if (await activeTripFor(base44, user.id)) {
         return Response.json({ error: 'Você já possui uma viagem em andamento.' }, { status: 409 });
       }
@@ -330,6 +324,26 @@ export default async function (req) {
         return Response.json({ error: 'Informe a confirmação do motorista.' }, { status: 400 });
       }
 
+      const eventDate = String(body?.event_date || '').trim();
+      const eventTime = String(body?.event_time || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !/^\d{2}:\d{2}$/.test(eventTime)) {
+        return Response.json(
+          { error: `Informe a data e a hora de ${type === 'saida' ? 'saída' : 'retorno'}.` },
+          { status: 400 }
+        );
+      }
+      const occurredAt = `${eventDate}T${eventTime}:00-04:00`;
+      if (
+        type === 'retorno' &&
+        String(trip.started_at || '') &&
+        occurredAt < String(trip.started_at)
+      ) {
+        return Response.json(
+          { error: 'A data e a hora de retorno não podem ser anteriores à saída da viagem.' },
+          { status: 400 }
+        );
+      }
+
       const photos = Array.isArray(body?.photos)
         ? body.photos.filter((p) => typeof p === 'string' && p).slice(0, 8)
         : [];
@@ -341,6 +355,9 @@ export default async function (req) {
         type,
         items,
         photos,
+        event_date: eventDate,
+        event_time: eventTime,
+        occurred_at: occurredAt,
         ok_count: items.filter((i) => i.condition === 'ok').length,
         issue_count: items.filter((i) => i.condition === 'avaria').length,
         signature_name: signatureName,
@@ -362,6 +379,7 @@ export default async function (req) {
 
       await base44.asServiceRole.entities.FleetTrip.update(trip.id, {
         [type === 'saida' ? 'departure_checklist_id' : 'return_checklist_id']: saved.id,
+        [type === 'saida' ? 'started_at' : 'ended_at']: occurredAt,
       });
 
       await writeAudit(base44, {
@@ -431,7 +449,7 @@ export default async function (req) {
         return Response.json({ error: 'Informe a assinatura do motorista.' }, { status: 400 });
       }
 
-      const endedAt = nowManausISO();
+      const endedAt = String(returnChecklistSaved.occurred_at || '') || nowManausISO();
       const distance = endOdometer - Number(trip.start_odometer || 0);
       const saved = await base44.asServiceRole.entities.FleetTrip.update(trip.id, {
         status: 'finalizada',

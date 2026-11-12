@@ -7,16 +7,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
-import { todayManaus } from '@/lib/fleetUtils';
 
 export default function RequestFormDialog({ open, onOpenChange, vehicles, onSaved }) {
   const [form, setForm] = useState({
     vehicle_id: '',
     destination: '',
-    departure_date: '',
-    departure_time: '',
-    return_date: '',
-    return_time: '',
     purpose: '',
   });
   const [saving, setSaving] = useState(false);
@@ -25,14 +20,9 @@ export default function RequestFormDialog({ open, onOpenChange, vehicles, onSave
   useEffect(() => {
     if (!open) return;
     setError('');
-    const today = todayManaus();
     setForm({
       vehicle_id: '',
       destination: '',
-      departure_date: today,
-      departure_time: '',
-      return_date: today,
-      return_time: '',
       purpose: '',
     });
   }, [open]);
@@ -90,49 +80,6 @@ export default function RequestFormDialog({ open, onOpenChange, vehicles, onSave
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="departure_date">Saída · data *</Label>
-              <Input
-                id="departure_date"
-                type="date"
-                value={form.departure_date}
-                onChange={(e) => set('departure_date', e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="departure_time">Saída · hora *</Label>
-              <Input
-                id="departure_time"
-                type="time"
-                value={form.departure_time}
-                onChange={(e) => set('departure_time', e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="return_date">Retorno · data *</Label>
-              <Input
-                id="return_date"
-                type="date"
-                value={form.return_date}
-                onChange={(e) => set('return_date', e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="return_time">Retorno · hora *</Label>
-              <Input
-                id="return_time"
-                type="time"
-                value={form.return_time}
-                onChange={(e) => set('return_time', e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
           <div className="space-y-1.5">
             <Label htmlFor="purpose">Finalidade da utilização *</Label>
             <Textarea
@@ -146,7 +93,8 @@ export default function RequestFormDialog({ open, onOpenChange, vehicles, onSave
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            Horários no fuso de Manaus (GMT-4). A reserva só existe depois da aprovação do gestor.
+            A data e a hora de saída e de retorno são informadas no checklist de saída e no checklist
+            de retorno. A reserva só existe depois da aprovação do gestor.
           </p>
 
           {error && <p className="text-sm text-destructive">{error}</p>}

@@ -1,8 +1,8 @@
 import React from 'react';
-import { Car, MapPin, CalendarClock, User, CheckCircle2, XCircle, Ban, Trash2 } from 'lucide-react';
+import { Car, MapPin, User, CheckCircle2, XCircle, Ban, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { REQUEST_STATUS, REQUEST_STATUS_STYLES, formatManaus, formatPeriod } from '@/lib/fleetUtils';
+import { REQUEST_STATUS, REQUEST_STATUS_STYLES, formatManaus } from '@/lib/fleetUtils';
 
 export default function RequestCard({ request, canDecide, canCancel, canDelete, onDecide, onCancel, onDelete }) {
   const isPending = request.status === 'pendente';
@@ -30,10 +30,6 @@ export default function RequestCard({ request, canDecide, canCancel, canDelete, 
           <p className="flex items-start gap-1.5">
             <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
             <span className="font-medium">{request.destination}</span>
-          </p>
-          <p className="flex items-start gap-1.5">
-            <CalendarClock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
-            <span>{formatPeriod(request.departure_at, request.return_at)}</span>
           </p>
           {canDecide && (
             <p className="flex items-start gap-1.5">

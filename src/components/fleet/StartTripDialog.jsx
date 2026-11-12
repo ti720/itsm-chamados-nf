@@ -7,14 +7,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
 import { FUEL_LEVEL_OPTIONS, blankItems } from '@/lib/fleetChecklist';
-import { formatPeriod } from '@/lib/fleetUtils';
+import { nowManausTime, todayManaus } from '@/lib/fleetUtils';
 import { useGeoLocation } from '@/hooks/useGeoLocation';
 import ChecklistForm from '@/components/fleet/ChecklistForm';
+import ChecklistDateTimeFields from '@/components/fleet/ChecklistDateTimeFields';
 
 // Etapa 1: checklist de saída. Etapa 2: dados de saída e início da viagem.
 export default function StartTripDialog({ open, onOpenChange, reservations, initialId, driverName, onStarted }) {
   const [step, setStep] = useState('checklist');
   const [items, setItems] = useState(blankItems());
+  const [eventDate, setEventDate] = useState('');
+  const [eventTime, setEventTime] = useState('');
   const [reservationId, setReservationId] = useState('');
   const [odometer, setOdometer] = useState('');
   const [fuelPercent, setFuelPercent] = useState('100');
@@ -31,6 +34,8 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
     const item = reservations.find((r) => r.id === first) || null;
     setStep('checklist');
     setItems(blankItems());
+    setEventDate(todayManaus());
+    setEventTime(nowManausTime());
     setReservationId(first);
     setOdometer(item?.odometer ? String(item.odometer) : '');
     setFuelPercent('100');
@@ -57,6 +62,8 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
           trip_id: result.trip.id,
           type: 'saida',
           items,
+          event_date: eventDate,
+          event_time: eventTime,
           signature_name: driverName || 'Motorista',
         })
         .catch(() => null);
@@ -83,10 +90,21 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
             <p className="text-[11px] text-muted-foreground">
               A vistoria do veículo precisa ser concluída antes de iniciar a viagem.
             </p>
+            <ChecklistDateTimeFields
+              type="saida"
+              date={eventDate}
+              time={eventTime}
+              onDateChange={setEventDate}
+              onTimeChange={setEventTime}
+            />
             <ChecklistForm items={items} setItem={setItem} />
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-              <Button type="button" onClick={() => setStep('data')} disabled={answered < items.length}>
+              <Button
+                type="button"
+                onClick={() => setStep('data')}
+                disabled={answered < items.length || !eventDate || !eventTime}
+              >
                 Continuar
               </Button>
             </DialogFooter>
@@ -118,7 +136,7 @@ export default function StartTripDialog({ open, onOpenChange, reservations, init
               </Select>
               {selected && (
                 <p className="text-[11px] text-muted-foreground">
-                  {selected.vehicle_label || 'Veículo'} · {formatPeriod(selected.start_at, selected.end_at)}
+                  {selected.vehicle_label || 'Veículo'} · {selected.destination}
                 </p>
               )}
             </div>

@@ -2,7 +2,7 @@
   "name": "FleetReservation",
   "type": "object",
   "title": "Reserva de Ve\u00edculo",
-  "description": "Reserva criada a partir de uma solicita\u00e7\u00e3o aprovada e encaminhada ao motorista dispon\u00edvel. Acesso somente pelas fun\u00e7\u00f5es de backend.",
+  "description": "Reserva criada a partir de uma solicita\u00e7\u00e3o aprovada e encaminhada ao motorista dispon\u00edvel. Sem per\u00edodo definido: vale at\u00e9 o uso ou cancelamento. Acesso somente pelas fun\u00e7\u00f5es de backend.",
   "properties": {
     "request_id": {
       "type": "string",
@@ -28,11 +28,11 @@
     },
     "start_at": {
       "type": "string",
-      "description": "In\u00edcio do per\u00edodo reservado (ISO com fuso de Manaus -04:00)"
+      "description": "Campo legado (n\u00e3o usado): reservas n\u00e3o t\u00eam per\u00edodo definido"
     },
     "end_at": {
       "type": "string",
-      "description": "Fim do per\u00edodo reservado (ISO com fuso de Manaus -04:00)"
+      "description": "Campo legado (n\u00e3o usado): reservas n\u00e3o t\u00eam per\u00edodo definido"
     },
     "status": {
       "type": "string",
@@ -73,8 +73,6 @@
   "required": [
     "request_id",
     "vehicle_id",
-    "start_at",
-    "end_at",
     "status"
   ],
   "rls": {

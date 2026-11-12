@@ -5,7 +5,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
-import { formatPeriod } from '@/lib/fleetUtils';
 
 export default function RequestDecisionDialog({ open, onOpenChange, request, onDone }) {
   const [justification, setJustification] = useState('');
@@ -71,10 +70,6 @@ export default function RequestDecisionDialog({ open, onOpenChange, request, onD
             </div>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Período solicitado</p>
-            <p className="text-sm font-medium">{formatPeriod(request.departure_at, request.return_at)}</p>
-          </div>
-          <div>
             <p className="text-xs text-muted-foreground">Finalidade</p>
             <p className="text-sm">{request.purpose}</p>
           </div>
@@ -92,8 +87,9 @@ export default function RequestDecisionDialog({ open, onOpenChange, request, onD
         </div>
 
         <p className="text-[11px] text-muted-foreground">
-          A aprovação cria a reserva do veículo e encaminha a viagem ao motorista disponível. Só é
-          concluída se não houver outra reserva aprovada no mesmo período.
+          A aprovação cria a reserva do veículo e encaminha a viagem ao motorista disponível. Várias
+          solicitações podem ser aprovadas para o mesmo período; a data e a hora reais são
+          registradas nos checklists de saída e de retorno.
         </p>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
