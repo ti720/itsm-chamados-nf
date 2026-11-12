@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Car, AlertTriangle, MapPin, Clock, Gauge, Trash2 } from 'lucide-react';
+import { Car, AlertTriangle, MapPin, Clock, Gauge, Trash2, FileText } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { fleetApi } from '@/lib/fleetApi';
-import { canDelete, formatDuration, formatKm, formatManaus, TRIP_STATUS } from '@/lib/fleetUtils';
+import { canDelete, canManage, formatDuration, formatKm, formatManaus, TRIP_STATUS } from '@/lib/fleetUtils';
 import { useFleet } from '@/lib/FleetContext';
 import FleetPhoto from '@/components/fleet/FleetPhoto';
 import DeleteRecordDialog from '@/components/fleet/DeleteRecordDialog';
+import FleetOpsReport from '@/components/fleet/FleetOpsReport';
 import { cn } from '@/lib/utils';
 
 const TABS = [
@@ -19,6 +20,8 @@ export default function FleetOps() {
   const { toast } = useToast();
   const { role } = useFleet();
   const mayDelete = canDelete(role);
+  const mayManage = canManage(role);
+  const [reportOpen, setReportOpen] = useState(false);
   const [tab, setTab] = useState('viagens');
   const [trips, setTrips] = useState([]);
   const [incidents, setIncidents] = useState([]);
@@ -65,11 +68,23 @@ export default function FleetOps() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-4">
-      <div>
-        <h1 className="text-lg font-semibold">Operação da frota</h1>
-        <p className="text-xs text-muted-foreground">
-          Viagens registradas pelos motoristas e ocorrências encaminhadas à gestão.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold">Operação da frota</h1>
+          <p className="text-xs text-muted-foreground">
+            Viagens registradas pelos motoristas e ocorrências encaminhadas à gestão.
+          </p>
+        </div>
+        {mayManage && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setReportOpen(true)}
+            disabled={loading || (trips.length === 0 && incidents.length === 0)}
+          >
+            <FileText className="w-4 h-4" /> Relatório
+          </Button>
+        )}
       </div>
 
       {error && (
@@ -221,6 +236,13 @@ export default function FleetOps() {
           ))}
         </div>
       )}
+
+      <FleetOpsReport
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        trips={trips}
+        incidents={incidents}
+      />
 
       <DeleteRecordDialog
         open={!!deleting}
