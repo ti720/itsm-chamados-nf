@@ -25,6 +25,7 @@ export default function FleetRequests() {
 
   const [items, setItems] = useState([]);
   const [vehicles, setVehicles] = useState([]);
+  const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('todas');
@@ -44,6 +45,7 @@ export default function FleetRequests() {
       ]);
       setItems(requests.items || []);
       setVehicles(options.items || []);
+      setDrivers(options.drivers || []);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -160,6 +162,7 @@ export default function FleetRequests() {
         open={formOpen}
         onOpenChange={setFormOpen}
         vehicles={vehicles}
+        drivers={drivers}
         onSaved={(message) => { toast({ title: message }); load(); }}
       />
       <RequestDecisionDialog

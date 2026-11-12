@@ -79,6 +79,57 @@ async function availableDriverFor(base44) {
   return candidates[0] || null;
 }
 
+// Motoristas que podem ser escolhidos na solicitação: acesso de frota ativo
+// como Motorista e cadastro ativo. `on_trip` apenas informa se está em viagem.
+async function driverOptions(base44) {
+  const [accessPage, driverPage, tripPage] = await Promise.all([
+    base44.asServiceRole.entities.FleetAccess.filter(
+      { fleet_role: 'driver', active: true },
+      { sort: 'created_date', limit: 200 }
+    ),
+    base44.asServiceRole.entities.FleetDriver.filter({ status: 'ativo' }, { limit: 300 }),
+    base44.asServiceRole.entities.FleetTrip.filter({ status: 'em_andamento' }, { limit: 200 }),
+  ]);
+
+  const driverRecords = pageItems(driverPage);
+  const onTrip = new Set(pageItems(tripPage).map((t) => t.driver_id).filter(Boolean));
+
+  return pageItems(accessPage)
+    .filter((access) => access.user_id)
+    .map((access) => {
+      const record = driverRecords.find((d) => d.user_id === access.user_id);
+      if (!record) return null;
+      return {
+        id: access.user_id,
+        record_id: record.id,
+        name: record.full_name || access.user_name || access.user_email || 'Motorista',
+        email: record.email || access.user_email || '',
+        on_trip: onTrip.has(access.user_id),
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+// Aviso por e-mail ao motorista é complementar: uma falha no envio não impede
+// a solicitação ou a reserva de existir.
+async function notifyDriver(base44, { to, subject, lines }) {
+  if (!to) return;
+  const body = lines
+    .map((line) => `<p style="margin:0 0 8px;font-family:Arial,sans-serif;font-size:14px;color:#171d26">${line}</p>`)
+    .join('');
+  try {
+    await base44.asServiceRole.integrations.Core.SendEmail({
+      to,
+      subject,
+      body: `<div style="padding:8px 0">${body}</div>`,
+      category: 'transactional',
+    });
+  } catch (error) {
+    // Notificação ignorada
+  }
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -121,7 +172,8 @@ export default async function (req) {
         plate: v.plate,
         label: [v.brand, v.model].filter(Boolean).join(' ') || v.fleet_code || 'Veículo',
       }));
-      return Response.json({ items, serverNow: nowManausISO() });
+      const drivers = await driverOptions(base44);
+      return Response.json({ items, drivers, serverNow: nowManausISO() });
     }
 
     if (action === 'list') {
@@ -154,6 +206,21 @@ export default async function (req) {
       if (!destination) return Response.json({ error: 'Informe o destino.' }, { status: 400 });
       if (!purpose) return Response.json({ error: 'Informe a finalidade da utilização.' }, { status: 400 });
 
+      // Motorista escolhido pelo solicitante é opcional: sem escolha, a gestão
+      // define o motorista disponível na aprovação.
+      const chosenDriverId = String(body?.driver_id || '');
+      let chosenDriver = null;
+      if (chosenDriverId) {
+        const candidates = await driverOptions(base44);
+        chosenDriver = candidates.find((c) => c.id === chosenDriverId) || null;
+        if (!chosenDriver) {
+          return Response.json(
+            { error: 'O motorista escolhido não está disponível. Selecione outro ou deixe em automático.' },
+            { status: 409 }
+          );
+        }
+      }
+
       // A solicitação não leva data/hora: várias solicitações podem conviver no
       // mesmo período. Os horários reais são registrados nos checklists.
       const stamp = nowManausISO();
@@ -171,6 +238,10 @@ export default async function (req) {
         destination,
         purpose,
         status: 'pendente',
+        driver_id: chosenDriver?.id || '',
+        driver_name: chosenDriver?.name || '',
+        driver_email: chosenDriver?.email || '',
+        driver_record_id: chosenDriver?.record_id || '',
       });
 
       await writeAudit(base44, {
@@ -179,8 +250,27 @@ export default async function (req) {
         resource_type: 'solicitacao',
         resource_id: saved.id,
         resource_label: `${protocol} · ${vehicle.plate} · ${destination}`,
-        details: 'Solicitação sem horário definido',
+        details: chosenDriver
+          ? `Motorista escolhido: ${chosenDriver.name}`
+          : 'Motorista definido na aprovação',
       });
+
+      if (chosenDriver) {
+        await notifyDriver(base44, {
+          to: chosenDriver.email,
+          subject: `Nova solicitação de veículo ${protocol}`,
+          lines: [
+            `Olá, ${chosenDriver.name}.`,
+            `Você foi indicado em uma nova solicitação de veículo do módulo Driver-Nortefilm.`,
+            `<strong>Protocolo:</strong> ${protocol}`,
+            `<strong>Veículo:</strong> ${vehicle.plate} · ${[vehicle.brand, vehicle.model].filter(Boolean).join(' ')}`,
+            `<strong>Destino:</strong> ${destination}`,
+            `<strong>Finalidade:</strong> ${purpose}`,
+            `<strong>Solicitante:</strong> ${info.name}`,
+            'A viagem só pode ser iniciada após a aprovação da gestão da frota.',
+          ],
+        });
+      }
 
       return Response.json({ ok: true, request: saved });
     }
@@ -269,19 +359,52 @@ export default async function (req) {
         );
       }
 
-      const driverPick = await availableDriverFor(base44);
-      if (!driverPick) {
-        await conflictAudit('Nenhum motorista disponível (todos em viagem)');
-        return Response.json(
-          {
-            error:
-              'Nenhum motorista disponível no momento. Encerre a viagem em andamento de um motorista e aprove novamente.',
-          },
-          { status: 409 }
-        );
+      // Motorista da reserva: o escolhido na solicitação, quando houver.
+      // Sem escolha, assume o motorista disponível com menor carga.
+      let assignment = null;
+      if (request.driver_id) {
+        const candidates = await driverOptions(base44);
+        const chosen = candidates.find((c) => c.id === request.driver_id);
+        if (!chosen) {
+          await conflictAudit('Motorista escolhido na solicitação está indisponível');
+          return Response.json(
+            {
+              error:
+                'O motorista escolhido nesta solicitação não está mais disponível. Rejeite e abra a solicitação com outro motorista.',
+            },
+            { status: 409 }
+          );
+        }
+        assignment = {
+          driver_id: chosen.id,
+          driver_name: chosen.name,
+          driver_email: chosen.email,
+          driver_record_id: chosen.record_id,
+        };
+      } else {
+        const driverPick = await availableDriverFor(base44);
+        if (!driverPick) {
+          await conflictAudit('Nenhum motorista disponível (todos em viagem)');
+          return Response.json(
+            {
+              error:
+                'Nenhum motorista disponível no momento. Encerre a viagem em andamento de um motorista e aprove novamente.',
+            },
+            { status: 409 }
+          );
+        }
+        assignment = {
+          driver_id: driverPick.access.user_id,
+          driver_name:
+            driverPick.record.full_name ||
+            driverPick.access.user_name ||
+            driverPick.access.user_email ||
+            '',
+          driver_email: driverPick.record.email || driverPick.access.user_email || '',
+          driver_record_id: driverPick.record.id,
+        };
       }
-      const assignedDriverName =
-        driverPick.record.full_name || driverPick.access.user_name || driverPick.access.user_email || '';
+      const assignedDriverName = assignment.driver_name;
 
       const reservation = await base44.asServiceRole.entities.FleetReservation.create({
         request_id: id,
@@ -292,19 +415,34 @@ export default async function (req) {
         requester_name: request.requester_name,
         destination: request.destination,
         status: 'ativa',
-        driver_id: driverPick.access.user_id,
-        driver_name: assignedDriverName,
-        driver_email: driverPick.record.email || driverPick.access.user_email || '',
-        driver_record_id: driverPick.record.id,
+        ...assignment,
         created_by_name: info.name,
       });
 
       const saved = await base44.asServiceRole.entities.FleetRequest.update(id, {
         ...decidedFields,
+        ...assignment,
         status: 'aprovada',
         decision: 'aprovada',
         reservation_id: reservation.id,
       });
+
+      // Sem motorista escolhido na solicitação, o motorista só é conhecido
+      // agora: envia o aviso por e-mail neste momento.
+      if (!request.driver_id) {
+        await notifyDriver(base44, {
+          to: assignment.driver_email,
+          subject: `Solicitação ${request.protocol} aprovada para você`,
+          lines: [
+            `Olá, ${assignedDriverName}.`,
+            `A solicitação de veículo ${request.protocol} foi aprovada e encaminhada para você.`,
+            `<strong>Veículo:</strong> ${vehicle.plate} · ${[vehicle.brand, vehicle.model].filter(Boolean).join(' ')}`,
+            `<strong>Destino:</strong> ${request.destination}`,
+            `<strong>Solicitante:</strong> ${request.requester_name || ''}`,
+            'Abra a área do motorista no Driver-Nortefilm para iniciar a viagem com o checklist de saída.',
+          ],
+        });
+      }
 
       await writeAudit(base44, {
         actor,

@@ -41,6 +41,14 @@ export default function RequestCard({ request, canDecide, canCancel, canDelete, 
             <Car className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
             <span className="text-muted-foreground">{request.purpose}</span>
           </p>
+          {request.driver_name && (
+            <p className="flex items-start gap-1.5">
+              <User className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
+              <span className="text-muted-foreground">
+                Motorista: <span className="text-foreground font-medium">{request.driver_name}</span>
+              </span>
+            </p>
+          )}
         </div>
 
         {(request.decided_at || request.justification) && (

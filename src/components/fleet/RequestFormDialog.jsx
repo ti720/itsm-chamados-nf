@@ -8,9 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
 
-export default function RequestFormDialog({ open, onOpenChange, vehicles, onSaved }) {
+export default function RequestFormDialog({ open, onOpenChange, vehicles, drivers = [], onSaved }) {
   const [form, setForm] = useState({
     vehicle_id: '',
+    driver_id: '',
     destination: '',
     purpose: '',
   });
@@ -22,6 +23,7 @@ export default function RequestFormDialog({ open, onOpenChange, vehicles, onSave
     setError('');
     setForm({
       vehicle_id: '',
+      driver_id: '',
       destination: '',
       purpose: '',
     });
@@ -67,6 +69,27 @@ export default function RequestFormDialog({ open, onOpenChange, vehicles, onSave
                 )}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Motorista</Label>
+            <Select
+              value={form.driver_id || 'auto'}
+              onValueChange={(v) => set('driver_id', v === 'auto' ? '' : v)}
+            >
+              <SelectTrigger><SelectValue placeholder="Automático" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">Automático (definido na aprovação)</SelectItem>
+                {drivers.map((driver) => (
+                  <SelectItem key={driver.id} value={driver.id}>
+                    {driver.name}{driver.on_trip ? ' · em viagem' : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[11px] text-muted-foreground">
+              O motorista escolhido recebe a solicitação na área do motorista e por e-mail.
+            </p>
           </div>
 
           <div className="space-y-1.5">

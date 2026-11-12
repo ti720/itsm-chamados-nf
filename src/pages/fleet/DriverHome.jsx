@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Play,
@@ -17,6 +17,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { fleetApi } from '@/lib/fleetApi';
 import { formatDuration, formatKm, formatManaus } from '@/lib/fleetUtils';
 import StartTripDialog from '@/components/fleet/StartTripDialog';
+import DriverRequestAlert from '@/components/fleet/DriverRequestAlert';
+import { enableAlertSound, playAlertSignal } from '@/lib/alertSignal';
+
+// Intervalo de consulta das solicitações encaminhadas ao motorista (sinal
+// luminoso e sonoro na área operacional).
+const POLL_MS = 30000;
 
 function QuickTile({ icon: Icon, label, hint, to, href }) {
   const body = (
@@ -48,22 +54,51 @@ export default function DriverHome() {
   const [error, setError] = useState('');
   const [startOpen, setStartOpen] = useState(false);
   const [initialReservation, setInitialReservation] = useState('');
+  const [newRequestIds, setNewRequestIds] = useState([]);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const seenRequests = useRef(null);
+  const soundRef = useRef(false);
 
-  const load = async () => {
-    setLoading(true);
+  const applyBoard = (data, initial) => {
+    setBoard(data);
+    const pending = data?.pendingRequests || [];
+    const ids = new Set(pending.map((item) => item.id));
+    if (initial || !seenRequests.current) {
+      seenRequests.current = ids;
+      return;
+    }
+    const fresh = pending.filter((item) => !seenRequests.current.has(item.id)).map((item) => item.id);
+    seenRequests.current = ids;
+    if (fresh.length > 0) {
+      setNewRequestIds(fresh);
+      if (soundRef.current) playAlertSignal(3);
+    }
+  };
+
+  const load = async (initial = false) => {
+    if (initial) setLoading(true);
     setError('');
     try {
-      setBoard(await fleetApi.trips.board());
+      applyBoard(await fleetApi.trips.board(), initial);
     } catch (err) {
-      setError(err.message);
+      if (initial) setError(err.message);
     } finally {
-      setLoading(false);
+      if (initial) setLoading(false);
     }
   };
 
   useEffect(() => {
-    load();
+    load(true);
+    const timer = setInterval(() => load(false), POLL_MS);
+    return () => clearInterval(timer);
   }, []);
+
+  const enableSound = () => {
+    const ready = enableAlertSound();
+    soundRef.current = ready;
+    setSoundEnabled(ready);
+    if (ready) playAlertSignal(2);
+  };
 
   if (loading) {
     return <p className="p-6 text-sm text-muted-foreground text-center">Carregando sua área...</p>;
@@ -113,6 +148,14 @@ export default function DriverHome() {
           </CardContent>
         </Card>
       )}
+
+      <DriverRequestAlert
+        items={board?.pendingRequests || []}
+        newIds={newRequestIds}
+        soundEnabled={soundEnabled}
+        onEnableSound={enableSound}
+        onPlayAlert={() => playAlertSignal(3)}
+      />
 
       {trip ? (
         <Card className="border-primary/30 shadow-sm">

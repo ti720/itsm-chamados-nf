@@ -125,10 +125,27 @@ export default async function (req) {
         { sort: '-started_at', limit: 5 }
       );
 
+      // Solicitações abertas indicando este motorista: alimentam o sinal
+      // luminoso e sonoro da área operacional enquanto aguardam aprovação.
+      const pendingPage = await base44.asServiceRole.entities.FleetRequest.filter(
+        { driver_id: user.id, status: 'pendente' },
+        { sort: '-created_date', limit: 20 }
+      );
+
       return Response.json({
         driver: driver ? { id: driver.id, full_name: driver.full_name, cnh_category: driver.cnh_category || '' } : null,
         activeTrip,
         reservations,
+        pendingRequests: pageItems(pendingPage).map((r) => ({
+          id: r.id,
+          protocol: r.protocol || '',
+          vehicle_plate: r.vehicle_plate || '',
+          vehicle_label: r.vehicle_label || '',
+          destination: r.destination || '',
+          purpose: r.purpose || '',
+          requester_name: r.requester_name || '',
+          created_date: r.created_date || '',
+        })),
         lastTrips: pageItems(lastPage),
         serverNow: now,
       });
