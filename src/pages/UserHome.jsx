@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/tickets/StatusBadge';
 import { PlusCircle, MessageCircle, Clock, CheckCircle2, Headphones, ChevronRight, LogOut, CalendarDays, DoorOpen } from 'lucide-react';
 import { formatManausDayMonth } from '@/lib/timeService';
 import { activeStatuses } from '@/lib/ticketUtils';
+import FleetQuickAccess from '@/components/fleet/FleetQuickAccess';
 
 export default function UserHome({ user }) {
   const { data: tickets = [], isLoading } = useQuery({
@@ -58,6 +59,7 @@ export default function UserHome({ user }) {
             Pedido de Saída
           </Button>
         </Link>
+        <FleetQuickAccess />
       </div>
 
       {/* Quick stats */}

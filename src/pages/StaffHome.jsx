@@ -8,6 +8,7 @@ import StatCard from '@/components/dashboard/StatCard';
 import TicketCard from '@/components/tickets/TicketCard';
 import { PlusCircle, List, Clock, CheckCircle2, AlertTriangle, Headphones, Monitor, BarChart3, CalendarDays, DoorOpen } from 'lucide-react';
 import { activeStatuses } from '@/lib/ticketUtils';
+import FleetQuickAccess from '@/components/fleet/FleetQuickAccess';
 
 export default function StaffHome({ user }) {
   const role = user?.role;
@@ -74,6 +75,7 @@ export default function StaffHome({ user }) {
                 Pedido de Saída
               </Button>
             </Link>
+            <FleetQuickAccess variant="inline" />
           </div>
         </div>
         <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-white/5 rounded-full" />

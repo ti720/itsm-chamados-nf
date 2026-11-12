@@ -10,7 +10,9 @@ export default function Home() {
   const { user } = useOutletContext();
   const role = user?.role || 'user';
 
-  const content = (user?.acesso_somente_saida || role === 'portaria')
+  const isExitOnly = user?.acesso_somente_saida || role === 'portaria';
+
+  const content = isExitOnly
     ? <PedidoSaida />
     : role === 'user'
       ? <UserHome user={user} />
@@ -19,7 +21,13 @@ export default function Home() {
   return (
     <>
       <PendingExitAlert user={user} />
-      <FleetQuickAccess />
+      {isExitOnly && (
+        <div className="p-4 max-w-lg mx-auto">
+          <div className="flex flex-col gap-3">
+            <FleetQuickAccess />
+          </div>
+        </div>
+      )}
       {content}
     </>
   );
