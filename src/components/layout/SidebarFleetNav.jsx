@@ -15,7 +15,7 @@ function fleetNav(role) {
   if (canManage(role)) {
     items.push({ path: '/frota/veiculos', label: 'Veículos', icon: Truck });
     items.push({ path: '/frota/motoristas', label: 'Motoristas', icon: Users });
-    items.push({ path: '/frota/operacoes', label: 'Operações', icon: Route });
+    items.push({ path: '/frota/operacoes', label: 'Viagens / Ocorrências', icon: Route });
     items.push({ path: '/frota/auditoria', label: 'Auditoria', icon: ScrollText });
   }
   if (role === 'driver') {

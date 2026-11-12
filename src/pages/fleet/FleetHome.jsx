@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Truck, Users, ShieldCheck, ScrollText, ArrowRight, Gauge, CalendarPlus } from 'lucide-react';
+import { Truck, Users, ShieldCheck, ArrowRight, Gauge, CalendarPlus } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useFleet } from '@/lib/FleetContext';
@@ -176,12 +176,6 @@ export default function FleetHome() {
                   : 'Somente o Administrador de Frota gerencia acessos'
               }
               icon={ShieldCheck}
-            />
-            <Tile
-              label="Auditoria"
-              value={loading ? '—' : data.audit.length}
-              hint="Últimos registros do módulo"
-              icon={ScrollText}
             />
           </div>
 
