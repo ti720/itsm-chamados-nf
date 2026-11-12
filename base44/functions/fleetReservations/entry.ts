@@ -102,7 +102,7 @@ export default async function (req) {
     }
 
     if (action === 'save') {
-      if (!isRequester) {
+      if (!isRequester && !canManage) {
         return deny('Somente o perfil Solicitante abre solicitações de veículo.');
       }
 

@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Truck, Users, ShieldCheck, ArrowRight, Gauge, CalendarPlus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/components/ui/use-toast';
 import { useFleet } from '@/lib/FleetContext';
 import { fleetApi } from '@/lib/fleetApi';
 import { FLEET_ROLES, canManage, formatDate } from '@/lib/fleetUtils';
+import RequestFormDialog from '@/components/fleet/RequestFormDialog';
 
 function Tile({ label, value, hint, icon: Icon }) {
   return (
@@ -27,8 +30,11 @@ function Tile({ label, value, hint, icon: Icon }) {
 }
 
 export default function FleetHome() {
+  const { toast } = useToast();
   const { role } = useFleet();
   const [data, setData] = useState({ vehicles: [], drivers: [], accesses: [], audit: [], mine: null, requests: [] });
+  const [vehicleOptions, setVehicleOptions] = useState([]);
+  const [formOpen, setFormOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -41,12 +47,14 @@ export default function FleetHome() {
           const res = await fleetApi.drivers.mine();
           next.mine = res.item;
         } else if (canManage(role)) {
-          const [vehicles, drivers, audit, requests] = await Promise.all([
+          const [vehicles, drivers, audit, requests, options] = await Promise.all([
             fleetApi.vehicles.list(),
             fleetApi.drivers.list(),
             fleetApi.audit.list(),
             fleetApi.requests.list(),
+            fleetApi.requests.options(),
           ]);
+          setVehicleOptions(options.items || []);
           next.vehicles = vehicles.items || [];
           next.drivers = drivers.items || [];
           next.requests = requests.items || [];
@@ -82,7 +90,8 @@ export default function FleetHome() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
-      <header className="space-y-2">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
         <div className="flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-warning" />
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -93,6 +102,12 @@ export default function FleetHome() {
         <p className="text-sm text-muted-foreground max-w-xl">
           {FLEET_ROLES[role] || 'Acesso'} · permissões próprias do Driver, independentes do perfil de TI.
         </p>
+        </div>
+        {canManage(role) && (
+          <Button size="sm" onClick={() => setFormOpen(true)}>
+            <CalendarPlus className="w-4 h-4" /> Nova solicitação de veículo
+          </Button>
+        )}
       </header>
 
       {role === 'requester' && (
@@ -264,6 +279,26 @@ export default function FleetHome() {
           </p>
         </CardContent>
       </Card>
+
+      {canManage(role) && (
+        <RequestFormDialog
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          vehicles={vehicleOptions}
+          onSaved={(message) => {
+            toast({ title: message });
+            const refresh = async () => {
+              try {
+                const requests = await fleetApi.requests.list();
+                setData((prev) => ({ ...prev, requests: requests.items || [] }));
+              } catch {
+                // a visão geral é informativa
+              }
+            };
+            refresh();
+          }}
+        />
+      )}
     </div>
   );
 }
