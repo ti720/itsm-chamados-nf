@@ -5,12 +5,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { useFleet } from '@/lib/FleetContext';
 import { fleetApi } from '@/lib/fleetApi';
-import { REQUEST_STATUS, canManage, canRequest } from '@/lib/fleetUtils';
+import { REQUEST_STATUS, canDelete, canManage, canRequest } from '@/lib/fleetUtils';
 import { cn } from '@/lib/utils';
 import RequestCard from '@/components/fleet/RequestCard';
 import RequestFormDialog from '@/components/fleet/RequestFormDialog';
 import RequestDecisionDialog from '@/components/fleet/RequestDecisionDialog';
 import RequestCancelDialog from '@/components/fleet/RequestCancelDialog';
+import DeleteRecordDialog from '@/components/fleet/DeleteRecordDialog';
 
 const FILTERS = [{ value: 'todas', label: 'Todas' }, ...Object.entries(REQUEST_STATUS).map(([value, label]) => ({ value, label }))];
 
@@ -19,6 +20,7 @@ export default function FleetRequests() {
   const { role } = useFleet();
   const manage = canManage(role);
   const requester = canRequest(role);
+  const mayDelete = canDelete(role);
 
   const [items, setItems] = useState([]);
   const [vehicles, setVehicles] = useState([]);
@@ -28,6 +30,7 @@ export default function FleetRequests() {
   const [formOpen, setFormOpen] = useState(false);
   const [deciding, setDeciding] = useState(null);
   const [cancelling, setCancelling] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -47,6 +50,18 @@ export default function FleetRequests() {
   };
 
   useEffect(() => { load(); }, []);
+
+  const remove = async () => {
+    try {
+      await fleetApi.requests.remove(deleting.id);
+      toast({ title: 'Solicitação excluída', description: deleting.protocol });
+      load();
+      return true;
+    } catch (err) {
+      toast({ title: 'Não foi possível excluir', description: err.message, variant: 'destructive' });
+      return false;
+    }
+  };
 
   const visible = filter === 'todas' ? items : items.filter((item) => item.status === filter);
   const pending = items.filter((item) => item.status === 'pendente').length;
@@ -123,8 +138,10 @@ export default function FleetRequests() {
               request={request}
               canDecide={manage}
               canCancel={manage || (requester && request.status === 'pendente')}
+              canDelete={mayDelete}
               onDecide={setDeciding}
               onCancel={setCancelling}
+              onDelete={setDeleting}
             />
           ))}
         </div>
@@ -147,6 +164,13 @@ export default function FleetRequests() {
         onOpenChange={(value) => { if (!value) setCancelling(null); }}
         request={cancelling}
         onDone={(message) => { toast({ title: message }); load(); }}
+      />
+      <DeleteRecordDialog
+        open={!!deleting}
+        onOpenChange={(value) => { if (!value) setDeleting(null); }}
+        title={`Excluir solicitação ${deleting?.protocol || ''}?`}
+        description="A solicitação e a reserva vinculada serão removidas definitivamente. Esta ação não pode ser desfeita."
+        onConfirm={remove}
       />
     </div>
   );

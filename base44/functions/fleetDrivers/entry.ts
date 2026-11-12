@@ -146,6 +146,43 @@ export default async function (req) {
       return Response.json({ ok: true, driver: saved });
     }
 
+    if (action === 'delete') {
+      const mayDelete = await requireFleetRole(base44, user, ['fleet_admin']);
+      if (!mayDelete) {
+        await auditDenied(base44, {
+          actor,
+          action: 'acesso_negado',
+          resource_type: 'motorista',
+          resource_label: 'Exclusão de motorista',
+          details: 'Perfil sem permissão de exclusão de motoristas',
+        });
+        return Response.json(
+          { error: 'Apenas o Administrador de Frota exclui motoristas.' },
+          { status: 403 }
+        );
+      }
+
+      const id = String(body?.id || '');
+      if (!id) return Response.json({ error: 'Registro ausente.' }, { status: 400 });
+      const current = await base44.asServiceRole.entities.FleetDriver
+        .get(id)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!current) return Response.json({ error: 'Motorista não encontrado.' }, { status: 404 });
+
+      await base44.asServiceRole.entities.FleetDriver.delete(id);
+
+      await writeAudit(base44, {
+        actor,
+        action: 'motorista_excluido',
+        resource_type: 'motorista',
+        resource_id: id,
+        resource_label: current.full_name,
+        details: 'Motorista excluído do cadastro',
+      });
+
+      return Response.json({ ok: true });
+    }
+
     return Response.json({ error: 'Ação inválida.' }, { status: 400 });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

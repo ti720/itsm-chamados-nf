@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Users, Plus, Pencil, Ban, Link2 } from 'lucide-react';
+import { Users, Plus, Pencil, Ban, Link2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { fleetApi } from '@/lib/fleetApi';
 import { useFleet } from '@/lib/FleetContext';
-import { DRIVER_STATUS, DRIVER_STATUS_STYLES, formatDate } from '@/lib/fleetUtils';
+import { DRIVER_STATUS, DRIVER_STATUS_STYLES, canDelete, formatDate } from '@/lib/fleetUtils';
 import DriverFormDialog from '@/components/fleet/DriverFormDialog';
+import DeleteRecordDialog from '@/components/fleet/DeleteRecordDialog';
 
 function DriverCard({ driver }) {
   return (
@@ -48,6 +49,7 @@ export default function FleetDrivers() {
   const { role } = useFleet();
   const { toast } = useToast();
   const isDriver = role === 'driver';
+  const mayDelete = canDelete(role);
   const [items, setItems] = useState([]);
   const [mine, setMine] = useState(null);
   const [users, setUsers] = useState([]);
@@ -55,6 +57,7 @@ export default function FleetDrivers() {
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -84,6 +87,18 @@ export default function FleetDrivers() {
       load();
     } catch (err) {
       toast({ title: 'Não foi possível inativar', description: err.message, variant: 'destructive' });
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await fleetApi.drivers.remove(deleting.id);
+      toast({ title: 'Motorista excluído', description: deleting.full_name });
+      load();
+      return true;
+    } catch (err) {
+      toast({ title: 'Não foi possível excluir', description: err.message, variant: 'destructive' });
+      return false;
     }
   };
 
@@ -163,6 +178,16 @@ export default function FleetDrivers() {
                     <Ban className="w-3.5 h-3.5" /> Inativar
                   </Button>
                 )}
+                {mayDelete && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => setDeleting(driver)}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Excluir
+                  </Button>
+                )}
               </div>
             </div>
           ))}
@@ -175,6 +200,14 @@ export default function FleetDrivers() {
         driver={editing}
         users={users}
         onSaved={(message) => { toast({ title: message }); load(); }}
+      />
+
+      <DeleteRecordDialog
+        open={!!deleting}
+        onOpenChange={(value) => { if (!value) setDeleting(null); }}
+        title={`Excluir motorista ${deleting?.full_name || ''}?`}
+        description="O cadastro do motorista será removido definitivamente. Esta ação não pode ser desfeita."
+        onConfirm={remove}
       />
     </div>
   );

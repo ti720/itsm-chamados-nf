@@ -18,6 +18,9 @@ export const FLEET_ROLE_DESCRIPTIONS = {
 
 export const MANAGE_ROLES = ['fleet_admin', 'fleet_manager'];
 
+// Exclusão de registros é exclusiva do Administrador de Frota.
+export const DELETE_ROLES = ['fleet_admin'];
+
 export const VEHICLE_STATUS = {
   ativo: 'Ativo',
   manutencao: 'Em manutenção',
@@ -78,16 +81,20 @@ export const AUDIT_ACTIONS = {
   acesso_alterado: 'Acesso alterado',
   acesso_inativado: 'Acesso inativado',
   acesso_negado: 'Acesso negado',
+  acesso_excluido: 'Acesso excluído',
   veiculo_criado: 'Veículo criado',
   veiculo_alterado: 'Veículo alterado',
   veiculo_inativado: 'Veículo inativado',
+  veiculo_excluido: 'Veículo excluído',
   motorista_criado: 'Motorista criado',
   motorista_alterado: 'Motorista alterado',
   motorista_inativado: 'Motorista inativado',
+  motorista_excluido: 'Motorista excluído',
   solicitacao_criada: 'Solicitação criada',
   solicitacao_aprovada: 'Solicitação aprovada',
   solicitacao_rejeitada: 'Solicitação rejeitada',
   solicitacao_cancelada: 'Solicitação cancelada',
+  solicitacao_excluida: 'Solicitação excluída',
   reserva_criada: 'Reserva criada',
   reserva_cancelada: 'Reserva cancelada',
   reserva_conflito: 'Conflito de reserva',
@@ -105,6 +112,10 @@ export function canManage(role) {
 
 export function canRequest(role) {
   return role === 'requester';
+}
+
+export function canDelete(role) {
+  return DELETE_ROLES.includes(role);
 }
 
 export function formatManaus(value) {

@@ -1,19 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Truck, Plus, Pencil, Ban } from 'lucide-react';
+import { Truck, Plus, Pencil, Ban, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { fleetApi } from '@/lib/fleetApi';
-import { VEHICLE_STATUS, VEHICLE_STATUS_STYLES, formatDate, formatNumber } from '@/lib/fleetUtils';
+import { VEHICLE_STATUS, VEHICLE_STATUS_STYLES, canDelete, formatDate, formatNumber } from '@/lib/fleetUtils';
+import { useFleet } from '@/lib/FleetContext';
 import VehicleFormDialog from '@/components/fleet/VehicleFormDialog';
+import DeleteRecordDialog from '@/components/fleet/DeleteRecordDialog';
 
 export default function FleetVehicles() {
   const { toast } = useToast();
+  const { role } = useFleet();
+  const mayDelete = canDelete(role);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -37,6 +42,18 @@ export default function FleetVehicles() {
       load();
     } catch (err) {
       toast({ title: 'Não foi possível inativar', description: err.message, variant: 'destructive' });
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await fleetApi.vehicles.remove(deleting.id);
+      toast({ title: 'Veículo excluído', description: deleting.plate });
+      load();
+      return true;
+    } catch (err) {
+      toast({ title: 'Não foi possível excluir', description: err.message, variant: 'destructive' });
+      return false;
     }
   };
 
@@ -110,6 +127,16 @@ export default function FleetVehicles() {
                       <Ban className="w-3.5 h-3.5" /> Inativar
                     </Button>
                   )}
+                  {mayDelete && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => setDeleting(vehicle)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Excluir
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -122,6 +149,14 @@ export default function FleetVehicles() {
         onOpenChange={setOpen}
         vehicle={editing}
         onSaved={(message) => { toast({ title: message }); load(); }}
+      />
+
+      <DeleteRecordDialog
+        open={!!deleting}
+        onOpenChange={(value) => { if (!value) setDeleting(null); }}
+        title={`Excluir veículo ${deleting?.plate || ''}?`}
+        description="O veículo será removido definitivamente do cadastro. Esta ação não pode ser desfeita."
+        onConfirm={remove}
       />
     </div>
   );

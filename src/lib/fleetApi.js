@@ -23,12 +23,14 @@ export const fleetApi = {
     users: () => call('fleetAccess', { action: 'users' }),
     save: (data) => call('fleetAccess', { action: 'save', ...data }),
     deactivate: (id) => call('fleetAccess', { action: 'deactivate', id }),
+    remove: (id) => call('fleetAccess', { action: 'delete', id }),
     bootstrap: () => call('fleetAccess', { action: 'bootstrap' }),
   },
   vehicles: {
     list: () => call('fleetVehicles', { action: 'list' }),
     save: (data) => call('fleetVehicles', { action: 'save', ...data }),
     deactivate: (id) => call('fleetVehicles', { action: 'deactivate', id }),
+    remove: (id) => call('fleetVehicles', { action: 'delete', id }),
   },
   drivers: {
     list: () => call('fleetDrivers', { action: 'list' }),
@@ -36,6 +38,7 @@ export const fleetApi = {
     mine: () => call('fleetDrivers', { action: 'mine' }),
     save: (data) => call('fleetDrivers', { action: 'save', ...data }),
     deactivate: (id) => call('fleetDrivers', { action: 'deactivate', id }),
+    remove: (id) => call('fleetDrivers', { action: 'delete', id }),
   },
   audit: {
     list: (actionFilter) => call('fleetAudit', actionFilter ? { action: actionFilter } : {}),
@@ -46,6 +49,7 @@ export const fleetApi = {
     save: (data) => call('fleetReservations', { action: 'save', ...data }),
     decide: (data) => call('fleetReservations', { action: 'decide', ...data }),
     cancel: (data) => call('fleetReservations', { action: 'cancel', ...data }),
+    remove: (id) => call('fleetReservations', { action: 'delete', id }),
   },
   trips: {
     board: () => call('fleetTrips', { action: 'board' }),

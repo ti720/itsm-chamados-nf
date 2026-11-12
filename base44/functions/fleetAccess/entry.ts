@@ -183,6 +183,39 @@ export default async function (req) {
       return Response.json({ ok: true, access: updated });
     }
 
+    if (action === 'delete') {
+      if (!isAdmin) return deny(403, 'Apenas o Administrador de Frota exclui acessos.');
+      const id = String(body?.id || '');
+      if (!id) return Response.json({ error: 'Registro ausente.' }, { status: 400 });
+
+      const record = await base44.asServiceRole.entities.FleetAccess
+        .get(id)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!record) return Response.json({ error: 'Acesso não encontrado.' }, { status: 404 });
+      if (record.user_id === user.id) {
+        return deny(403, 'Não é permitido excluir o próprio acesso.', `registro ${id}`);
+      }
+      if (record.active === true && record.fleet_role === 'fleet_admin') {
+        const admins = await countActiveAdmins(base44);
+        if (admins <= 1) {
+          return Response.json({ error: 'A frota precisa de ao menos um Administrador de Frota ativo.' }, { status: 409 });
+        }
+      }
+
+      await base44.asServiceRole.entities.FleetAccess.delete(id);
+
+      await writeAudit(base44, {
+        actor,
+        action: 'acesso_excluido',
+        resource_type: 'acesso',
+        resource_id: id,
+        resource_label: record.user_name || record.user_email,
+        details: `Acesso com perfil ${record.fleet_role} excluído`,
+      });
+
+      return Response.json({ ok: true });
+    }
+
     if (action === 'bootstrap') {
       const admins = await countActiveAdmins(base44);
       if (admins > 0) {

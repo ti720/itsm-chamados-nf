@@ -122,6 +122,31 @@ export default async function (req) {
       return Response.json({ ok: true, vehicle: saved });
     }
 
+    if (action === 'delete') {
+      const mayDelete = await requireFleetRole(base44, user, ['fleet_admin']);
+      if (!mayDelete) return deny('Apenas o Administrador de Frota exclui veículos.');
+
+      const id = String(body?.id || '');
+      if (!id) return Response.json({ error: 'Registro ausente.' }, { status: 400 });
+      const current = await base44.asServiceRole.entities.FleetVehicle
+        .get(id)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!current) return Response.json({ error: 'Veículo não encontrado.' }, { status: 404 });
+
+      await base44.asServiceRole.entities.FleetVehicle.delete(id);
+
+      await writeAudit(base44, {
+        actor,
+        action: 'veiculo_excluido',
+        resource_type: 'veiculo',
+        resource_id: id,
+        resource_label: `${current.plate}${current.brand ? ` · ${current.brand} ${current.model || ''}` : ''}`.trim(),
+        details: 'Veículo excluído do cadastro',
+      });
+
+      return Response.json({ ok: true });
+    }
+
     return Response.json({ error: 'Ação inválida.' }, { status: 400 });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

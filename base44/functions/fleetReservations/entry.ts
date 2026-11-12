@@ -401,6 +401,48 @@ export default async function (req) {
       return Response.json({ ok: true, request: saved });
     }
 
+    if (action === 'delete') {
+      if (fleetRole !== 'fleet_admin') {
+        return deny('Apenas o Administrador de Frota exclui solicitações.');
+      }
+
+      const id = String(body?.id || '');
+      if (!id) return Response.json({ error: 'Solicitação ausente.' }, { status: 400 });
+      const request = await base44.asServiceRole.entities.FleetRequest
+        .get(id)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!request) return Response.json({ error: 'Solicitação não encontrada.' }, { status: 404 });
+
+      if (request.reservation_id) {
+        const trips = await base44.asServiceRole.entities.FleetTrip.filter(
+          { reservation_id: request.reservation_id, status: 'em_andamento' },
+          { limit: 1 }
+        );
+        if (pageItems(trips).length > 0) {
+          return Response.json(
+            { error: 'Existe uma viagem em andamento vinculada a esta solicitação.' },
+            { status: 409 }
+          );
+        }
+        await base44.asServiceRole.entities.FleetReservation
+          .delete(request.reservation_id)
+          .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      }
+
+      await base44.asServiceRole.entities.FleetRequest.delete(id);
+
+      await writeAudit(base44, {
+        actor,
+        action: 'solicitacao_excluida',
+        resource_type: 'solicitacao',
+        resource_id: id,
+        resource_label: `${request.protocol} · ${request.vehicle_plate} · ${request.destination}`,
+        details: 'Solicitação excluída do histórico',
+      });
+
+      return Response.json({ ok: true });
+    }
+
     return Response.json({ error: 'Ação inválida.' }, { status: 400 });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

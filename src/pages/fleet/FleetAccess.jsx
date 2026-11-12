@@ -1,20 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Plus, Pencil, Ban } from 'lucide-react';
+import { ShieldCheck, Plus, Pencil, Ban, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { fleetApi } from '@/lib/fleetApi';
-import { ACCESS_ROLE_STYLES, FLEET_ROLE_DESCRIPTIONS, FLEET_ROLES, formatManaus } from '@/lib/fleetUtils';
+import { ACCESS_ROLE_STYLES, FLEET_ROLE_DESCRIPTIONS, FLEET_ROLES, canDelete, formatManaus } from '@/lib/fleetUtils';
+import { useFleet } from '@/lib/FleetContext';
 import AccessGrantDialog from '@/components/fleet/AccessGrantDialog';
+import DeleteRecordDialog from '@/components/fleet/DeleteRecordDialog';
 
 export default function FleetAccess() {
   const { toast } = useToast();
+  const { role } = useFleet();
+  const mayDelete = canDelete(role);
   const [items, setItems] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -39,6 +44,18 @@ export default function FleetAccess() {
       load();
     } catch (err) {
       toast({ title: 'Não foi possível inativar', description: err.message, variant: 'destructive' });
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await fleetApi.access.remove(deleting.id);
+      toast({ title: 'Acesso excluído', description: deleting.user_name || deleting.user_email });
+      load();
+      return true;
+    } catch (err) {
+      toast({ title: 'Não foi possível excluir', description: err.message, variant: 'destructive' });
+      return false;
     }
   };
 
@@ -101,6 +118,16 @@ export default function FleetAccess() {
                       <Ban className="w-3.5 h-3.5" /> Inativar
                     </Button>
                   )}
+                  {mayDelete && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => setDeleting(access)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Excluir
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -114,6 +141,14 @@ export default function FleetAccess() {
         users={users}
         access={editing}
         onSaved={(message) => { toast({ title: message }); load(); }}
+      />
+
+      <DeleteRecordDialog
+        open={!!deleting}
+        onOpenChange={(value) => { if (!value) setDeleting(null); }}
+        title={`Excluir acesso de ${deleting?.user_name || deleting?.user_email || ''}?`}
+        description="A associação de perfil de frota será removida definitivamente. Esta ação não pode ser desfeita."
+        onConfirm={remove}
       />
     </div>
   );

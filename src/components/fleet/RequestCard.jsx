@@ -1,10 +1,10 @@
 import React from 'react';
-import { Car, MapPin, CalendarClock, User, CheckCircle2, XCircle, Ban } from 'lucide-react';
+import { Car, MapPin, CalendarClock, User, CheckCircle2, XCircle, Ban, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { REQUEST_STATUS, REQUEST_STATUS_STYLES, formatManaus, formatPeriod } from '@/lib/fleetUtils';
 
-export default function RequestCard({ request, canDecide, canCancel, onDecide, onCancel }) {
+export default function RequestCard({ request, canDecide, canCancel, canDelete, onDecide, onCancel, onDelete }) {
   const isPending = request.status === 'pendente';
   const isApproved = request.status === 'aprovada';
 
@@ -76,13 +76,23 @@ export default function RequestCard({ request, canDecide, canCancel, onDecide, o
           </div>
         )}
 
-        {(canDecide && isPending) || (canCancel && (isPending || isApproved)) ? (
+        {(canDecide && isPending) || (canCancel && (isPending || isApproved)) || canDelete ? (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {canDecide && isPending && (
               <Button size="sm" onClick={() => onDecide(request)}>Analisar</Button>
             )}
-            {canCancel && (
+            {canCancel && (isPending || isApproved) && (
               <Button size="sm" variant="ghost" onClick={() => onCancel(request)}>Cancelar</Button>
+            )}
+            {canDelete && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={() => onDelete(request)}
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Excluir
+              </Button>
             )}
           </div>
         ) : null}
