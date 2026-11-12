@@ -2,7 +2,9 @@ import React from 'react';
 import { Printer, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { base44 } from '@/api/base44Client';
 import { formatDuration, formatKm, formatManaus, TRIP_STATUS } from '@/lib/fleetUtils';
+import FleetPhoto from '@/components/fleet/FleetPhoto';
 
 const esc = (value) =>
   String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -70,7 +72,11 @@ function durationLabel(totalMinutes) {
   return hours > 0 ? `${hours}h ${String(minutes).padStart(2, '0')}min` : `${minutes}min`;
 }
 
-export default function FleetOpsReport({ open, onOpenChange, trips, incidents }) {
+export default function FleetOpsReport({ open, onOpenChange, trips, incidents, drivers = [] }) {
+  const photoByDriver = new Map(drivers.filter((driver) => driver.photo).map((driver) => [driver.id, driver.photo]));
+  const photoFor = (trip) =>
+    (trip?.driver_record_id && photoByDriver.get(trip.driver_record_id)) || '';
+
   const finished = trips.filter((trip) => trip.status === 'finalizada');
   const running = trips.filter((trip) => trip.status === 'em_andamento');
   const totalDistance = finished.reduce((sum, trip) => sum + (Number(trip.distance_km) || 0), 0);
@@ -88,9 +94,30 @@ export default function FleetOpsReport({ open, onOpenChange, trips, incidents })
     { label: 'Ocorrências', value: incidents.length },
   ];
 
-  const print = () => {
+  const print = async () => {
+    const uris = [...new Set(trips.map(photoFor).filter(Boolean))];
+    const signed = {};
+    await Promise.allSettled(
+      uris.map(async (uri) => {
+        const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
+          file_uri: uri,
+          expires_in: 600,
+        });
+        signed[uri] = signed_url;
+      })
+    );
+
     const tripRows = trips
-      .map((trip) => `<tr>${tripRow(trip).map((value) => `<td>${esc(value)}</td>`).join('')}</tr>`)
+      .map((trip) => {
+        const photo = photoFor(trip);
+        return `<tr>${tripRow(trip)
+          .map((value, index) =>
+            index === 2 && signed[photo]
+              ? `<td><img class="avatar" src="${esc(signed[photo])}" alt="" />${esc(value)}</td>`
+              : `<td>${esc(value)}</td>`
+          )
+          .join('')}</tr>`;
+      })
       .join('');
     const incidentRows = incidents
       .map(
@@ -103,7 +130,7 @@ export default function FleetOpsReport({ open, onOpenChange, trips, incidents })
       .join('');
     const win = window.open('', '_blank');
     win.document.write(
-      `<html><head><title>Relatório de operação da frota</title><style>body{font-family:Arial,sans-serif;font-size:11px;color:#222;margin:20px}h1{font-size:15px;text-align:center;margin-bottom:4px}h2{font-size:10px;text-align:center;color:#666;margin:0 0 14px}h3{font-size:12px;color:#0e3e81;margin:18px 0 6px}.summary{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:8px}.kpi{border:1px solid #ddd;border-radius:6px;padding:5px 10px;font-size:10px;color:#555}.kpi b{display:block;font-size:13px;color:#0e3e81}table{width:100%;border-collapse:collapse}th{background:#0e3e81;color:#fff;padding:6px 8px;text-align:left;font-size:10px}td{padding:5px 8px;border-bottom:1px solid #ddd;font-size:10px;vertical-align:top}.footer{margin-top:20px;font-size:9px;color:#999;text-align:center}</style></head><body><h1>NORTEFILM — Gestão de Frota</h1><h2>Relatório de operação da frota · Gerado em ${esc(
+      `<html><head><title>Relatório de operação da frota</title><style>body{font-family:Arial,sans-serif;font-size:11px;color:#222;margin:20px}h1{font-size:15px;text-align:center;margin-bottom:4px}h2{font-size:10px;text-align:center;color:#666;margin:0 0 14px}h3{font-size:12px;color:#0e3e81;margin:18px 0 6px}.summary{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:8px}.kpi{border:1px solid #ddd;border-radius:6px;padding:5px 10px;font-size:10px;color:#555}.kpi b{display:block;font-size:13px;color:#0e3e81}table{width:100%;border-collapse:collapse}th{background:#0e3e81;color:#fff;padding:6px 8px;text-align:left;font-size:10px}img.avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:5px}td{padding:5px 8px;border-bottom:1px solid #ddd;font-size:10px;vertical-align:top}.footer{margin-top:20px;font-size:9px;color:#999;text-align:center}</style></head><body><h1>NORTEFILM — Gestão de Frota</h1><h2>Relatório de operação da frota · Gerado em ${esc(
         formatManaus(new Date().toISOString())
       )}</h2><div class="summary">${summary}</div><h3>Viagens (${trips.length})</h3><table><thead><tr>${TRIP_HEADERS.map(
         (header) => `<th>${esc(header)}</th>`
@@ -186,7 +213,18 @@ export default function FleetOpsReport({ open, onOpenChange, trips, incidents })
                       <tr key={trip.id} className="border-t border-border">
                         {tripRow(trip).map((value, index) => (
                           <td key={TRIP_HEADERS[index]} className="px-2 py-2 align-top whitespace-nowrap">
-                            {value}
+                            {index === 2 && photoFor(trip) ? (
+                              <span className="flex items-center gap-1.5">
+                                <FleetPhoto
+                                  fileUri={photoFor(trip)}
+                                  alt={trip.driver_name || 'Motorista'}
+                                  className="w-6 h-6 rounded-full object-cover border border-border"
+                                />
+                                {value}
+                              </span>
+                            ) : (
+                              value
+                            )}
                           </td>
                         ))}
                       </tr>

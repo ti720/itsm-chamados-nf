@@ -20,6 +20,10 @@
       "type": "string",
       "description": "Nome completo do motorista"
     },
+    "photo": {
+      "type": "string",
+      "description": "Foto do motorista (file_uri privado)"
+    },
     "phone": {
       "type": "string",
       "description": "Telefone / WhatsApp"

@@ -8,9 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fleetApi } from '@/lib/fleetApi';
 import { DRIVER_STATUS } from '@/lib/fleetUtils';
+import PhotoInput from '@/components/fleet/PhotoInput';
 
 const EMPTY = {
   full_name: '',
+  photo: '',
   user_id: '',
   phone: '',
   email: '',
@@ -56,6 +58,15 @@ export default function DriverFormDialog({ open, onOpenChange, driver, users, on
           <DialogTitle>{driver ? 'Editar motorista' : 'Novo motorista'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label>Foto do motorista</Label>
+            <PhotoInput
+              photos={form.photo ? [form.photo] : []}
+              onChange={(list) => set('photo', list[0] || '')}
+              max={1}
+              label="Foto do motorista"
+            />
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="full_name">Nome completo *</Label>
             <Input id="full_name" value={form.full_name} onChange={(e) => set('full_name', e.target.value)} required />

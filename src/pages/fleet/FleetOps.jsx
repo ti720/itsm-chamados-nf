@@ -25,25 +25,28 @@ export default function FleetOps() {
   const [tab, setTab] = useState('viagens');
   const [trips, setTrips] = useState([]);
   const [incidents, setIncidents] = useState([]);
+  const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(null);
 
   const load = useCallback(async () => {
     try {
-      const [tripsData, incidentsData] = await Promise.all([
+      const [tripsData, incidentsData, driversData] = await Promise.all([
         fleetApi.trips.list(),
         fleetApi.trips.incidents(),
+        mayManage ? fleetApi.drivers.list() : Promise.resolve({ items: [] }),
       ]);
       setTrips(tripsData.items || []);
       setIncidents(incidentsData.items || []);
+      setDrivers(driversData.items || []);
       setError('');
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mayManage]);
 
   useEffect(() => {
     load();
@@ -242,6 +245,7 @@ export default function FleetOps() {
         onOpenChange={setReportOpen}
         trips={trips}
         incidents={incidents}
+        drivers={drivers}
       />
 
       <DeleteRecordDialog

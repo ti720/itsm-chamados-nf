@@ -84,6 +84,7 @@ export default async function (req) {
         user_name: linked ? linked.full_name : '',
         user_email: linked ? linked.email : '',
         full_name: fullName,
+        photo: String(body?.photo || '').trim(),
         phone: String(body?.phone || '').trim(),
         email: String(body?.email || linked?.email || '').trim(),
         cnh_number: String(body?.cnh_number || '').trim(),

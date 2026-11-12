@@ -8,15 +8,29 @@ import { useFleet } from '@/lib/FleetContext';
 import { DRIVER_STATUS, DRIVER_STATUS_STYLES, canDelete, formatDate } from '@/lib/fleetUtils';
 import DriverFormDialog from '@/components/fleet/DriverFormDialog';
 import DeleteRecordDialog from '@/components/fleet/DeleteRecordDialog';
+import FleetPhoto from '@/components/fleet/FleetPhoto';
 
 function DriverCard({ driver }) {
   return (
     <Card className="border-border/70 shadow-sm">
       <CardContent className="p-4 sm:p-5 space-y-3">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="font-semibold tracking-tight truncate">{driver.full_name}</p>
-            <p className="text-xs text-muted-foreground truncate">{driver.phone || driver.email || 'Sem contato'}</p>
+          <div className="flex items-center gap-3 min-w-0">
+            {driver.photo ? (
+              <FleetPhoto
+                fileUri={driver.photo}
+                alt={driver.full_name}
+                className="w-12 h-12 rounded-full object-cover border border-border shrink-0"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5 text-muted-foreground" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="font-semibold tracking-tight truncate">{driver.full_name}</p>
+              <p className="text-xs text-muted-foreground truncate">{driver.phone || driver.email || 'Sem contato'}</p>
+            </div>
           </div>
           <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${DRIVER_STATUS_STYLES[driver.status] || ''}`}>
             {DRIVER_STATUS[driver.status] || driver.status}
