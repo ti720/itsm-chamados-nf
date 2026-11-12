@@ -15,7 +15,14 @@ export const allowedRoutes = {
   portaria: ['/', '/pedido-saida'],
 };
 
+// O módulo Driver (Frota) tem permissões próprias, validadas no servidor pelo
+// perfil de frota — não pelo papel global do ITSM. Por isso não entra em allowedRoutes.
+export function isFleetPath(path) {
+  return path === '/frota' || path.startsWith('/frota/');
+}
+
 export function canAccess(role, path) {
+  if (isFleetPath(path)) return true;
   const routes = allowedRoutes[role] || allowedRoutes.user;
   return routes.some(r => {
     if (r.includes(':')) {

@@ -9,6 +9,7 @@ import { base44 } from '@/api/base44Client';
 import { cn } from '@/lib/utils';
 import { roleLabels } from '@/lib/rbac';
 import SystemClock from './SystemClock';
+import SidebarFleetNav from './SidebarFleetNav';
 
 const iconMap = { Home, PlusCircle, List, Monitor, BarChart3, Users, Building2, FileText, CalendarDays, ShieldCheck, Package, DoorOpen };
 
@@ -99,6 +100,7 @@ export default function Sidebar({ user, onClose }) {
             </Link>
           );
         })}
+        <SidebarFleetNav />
       </nav>
 
       {/* User info */}

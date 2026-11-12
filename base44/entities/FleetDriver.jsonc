@@ -1,0 +1,87 @@
+{
+  "name": "FleetDriver",
+  "type": "object",
+  "title": "Motorista da Frota",
+  "description": "Cadastro de motoristas do m\u00f3dulo Driver. Pode estar vinculado a uma conta existente, sem criar usu\u00e1rio novo.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "ID da conta vinculada (opcional)"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nome da conta vinculada"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "E-mail da conta vinculada"
+    },
+    "full_name": {
+      "type": "string",
+      "description": "Nome completo do motorista"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone / WhatsApp"
+    },
+    "email": {
+      "type": "string",
+      "description": "E-mail de contato"
+    },
+    "cnh_number": {
+      "type": "string",
+      "description": "N\u00famero da CNH"
+    },
+    "cnh_category": {
+      "type": "string",
+      "description": "Categoria da CNH (A, B, C, D, E, AB...)"
+    },
+    "cnh_expiry": {
+      "type": "string",
+      "description": "Validade da CNH (YYYY-MM-DD)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "inativo"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "ativo"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "updated_by_name": {
+      "type": "string"
+    },
+    "updated_by_email": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string",
+      "description": "Data/hora da \u00faltima altera\u00e7\u00e3o (GMT-4)"
+    }
+  },
+  "required": [
+    "full_name",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "delete": false
+  }
+}

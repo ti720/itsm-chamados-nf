@@ -32,6 +32,12 @@ import AuditoryPage from './pages/inventory/AuditoryPage';
 import TermList from './pages/inventory/TermList';
 import InventoryReports from './pages/inventory/InventoryReports';
 import InventoryImport from './pages/inventory/InventoryImport';
+import FleetLayout from './components/fleet/FleetLayout';
+import FleetHome from './pages/fleet/FleetHome';
+import FleetVehicles from './pages/fleet/FleetVehicles';
+import FleetDrivers from './pages/fleet/FleetDrivers';
+import FleetAccess from './pages/fleet/FleetAccess';
+import FleetAudit from './pages/fleet/FleetAudit';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -85,6 +91,14 @@ const AuthenticatedApp = () => {
           <Route path="termos" element={<TermList />} />
           <Route path="relatorios" element={<InventoryReports />} />
           <Route path="importar" element={<InventoryImport />} />
+        </Route>
+        {/* Driver-Nortefilm — módulo de frota com permissões próprias */}
+        <Route path="/frota" element={<FleetLayout />}>
+          <Route index element={<FleetHome />} />
+          <Route path="veiculos" element={<FleetVehicles />} />
+          <Route path="motoristas" element={<FleetDrivers />} />
+          <Route path="acessos" element={<FleetAccess />} />
+          <Route path="auditoria" element={<FleetAudit />} />
         </Route>
       </Route>
       <Route path="/validar-saida/:id" element={<ValidarSaida />} />

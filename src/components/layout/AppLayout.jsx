@@ -9,6 +9,7 @@ import Sidebar from './Sidebar';
 import SystemClock from './SystemClock';
 import RouteGuard from './RouteGuard';
 import ChatNotificationPopup from '@/components/tickets/ChatNotificationPopup';
+import { FleetProvider, useFleet } from '@/lib/FleetContext';
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -39,6 +40,7 @@ export default function AppLayout() {
   const isRegularUser = role === 'user';
 
   return (
+    <FleetProvider>
     <div className="flex h-screen bg-background overflow-hidden">
       {/* Desktop sidebar — always visible */}
       <aside className="app-sidebar hidden lg:block w-64 flex-shrink-0 border-r border-border">
@@ -90,18 +92,21 @@ export default function AppLayout() {
       {/* Popup de notificação de chat para técnicos/gestores */}
       <ChatNotificationPopup user={user} />
     </div>
+    </FleetProvider>
   );
 }
 
 function MobileUserNav({ restricted }) {
   const location = useLocation();
-  const links = restricted
+  const { role: fleetRole } = useFleet();
+  const base = restricted
     ? [{ to: '/', label: 'Saída', emoji: '🚪' }]
     : [
         { to: '/', label: 'Início', emoji: '🏠' },
         { to: '/novo-chamado', label: 'Abrir', emoji: '➕' },
         { to: '/chamados', label: 'Chamados', emoji: '📋' },
       ];
+  const links = fleetRole ? [...base, { to: '/frota', label: 'Frota', emoji: '🚚' }] : base;
   return (
     <nav className="lg:hidden border-t border-border bg-card flex items-center justify-around py-2 safe-area-bottom">
       {links.map(link => {

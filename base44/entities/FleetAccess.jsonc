@@ -1,0 +1,84 @@
+{
+  "name": "FleetAccess",
+  "type": "object",
+  "title": "Acesso Driver",
+  "description": "Associa\u00e7\u00e3o de perfil de frota por usu\u00e1rio. Independente do papel global do ITSM. Somente as fun\u00e7\u00f5es de backend (service role) acessam esta entidade.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "ID da conta de usu\u00e1rio existente (n\u00e3o cria conta nova)"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "E-mail da conta associada"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Nome da conta associada"
+    },
+    "fleet_role": {
+      "type": "string",
+      "enum": [
+        "fleet_admin",
+        "fleet_manager",
+        "driver",
+        "requester"
+      ],
+      "enumColors": [
+        "purple",
+        "blue",
+        "green",
+        "gray"
+      ],
+      "description": "Perfil de frota (n\u00e3o altera o papel do ITSM)"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Se a associa\u00e7\u00e3o est\u00e1 ativa"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observa\u00e7\u00f5es da concess\u00e3o"
+    },
+    "granted_by_name": {
+      "type": "string"
+    },
+    "granted_by_email": {
+      "type": "string"
+    },
+    "granted_at": {
+      "type": "string",
+      "description": "Data/hora da concess\u00e3o (GMT-4)"
+    },
+    "updated_by_name": {
+      "type": "string"
+    },
+    "updated_by_email": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string",
+      "description": "Data/hora da \u00faltima altera\u00e7\u00e3o (GMT-4)"
+    }
+  },
+  "required": [
+    "user_id",
+    "user_email",
+    "fleet_role"
+  ],
+  "rls": {
+    "read": false,
+    "create": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "delete": false
+  }
+}

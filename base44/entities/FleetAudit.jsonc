@@ -1,0 +1,98 @@
+{
+  "name": "FleetAudit",
+  "type": "object",
+  "title": "Auditoria da Frota",
+  "description": "Trilha de auditoria do m\u00f3dulo Driver. Gravada apenas pelas fun\u00e7\u00f5es de backend; edi\u00e7\u00e3o e exclus\u00e3o bloqueadas para todos os usu\u00e1rios da aplica\u00e7\u00e3o.",
+  "properties": {
+    "occurred_at": {
+      "type": "string",
+      "description": "Data/hora da ocorr\u00eancia (GMT-4)"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "acesso_criado",
+        "acesso_alterado",
+        "acesso_inativado",
+        "acesso_negado",
+        "veiculo_criado",
+        "veiculo_alterado",
+        "veiculo_inativado",
+        "motorista_criado",
+        "motorista_alterado",
+        "motorista_inativado"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "gray",
+        "red",
+        "green",
+        "blue",
+        "gray",
+        "green",
+        "blue",
+        "gray"
+      ]
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "sucesso",
+        "negado"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ],
+      "default": "sucesso"
+    },
+    "actor_id": {
+      "type": "string"
+    },
+    "actor_name": {
+      "type": "string"
+    },
+    "actor_email": {
+      "type": "string"
+    },
+    "actor_fleet_role": {
+      "type": "string",
+      "description": "Perfil de frota do autor no momento da a\u00e7\u00e3o"
+    },
+    "resource_type": {
+      "type": "string",
+      "enum": [
+        "acesso",
+        "veiculo",
+        "motorista",
+        "modulo"
+      ]
+    },
+    "resource_id": {
+      "type": "string"
+    },
+    "resource_label": {
+      "type": "string",
+      "description": "Identifica\u00e7\u00e3o leg\u00edvel do recurso"
+    },
+    "details": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "occurred_at",
+    "action",
+    "resource_type"
+  ],
+  "rls": {
+    "read": false,
+    "create": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "update": false,
+    "delete": false
+  }
+}
