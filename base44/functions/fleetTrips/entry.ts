@@ -4,6 +4,7 @@ import {
   getActor,
   actorInfo,
   activeAccess,
+  requireFleetRole,
   writeAudit,
   auditDenied,
 } from '../../shared/fleetServer.ts';
@@ -539,6 +540,53 @@ export default async function (req) {
       });
 
       return Response.json({ ok: true, incident: saved });
+    }
+
+    // ---------- Exclusão de registros operacionais (Administrador de Frota) ----------
+    if (action === 'deleteTrip') {
+      const mayDelete = await requireFleetRole(base44, user, ['fleet_admin']);
+      if (!mayDelete) return deny('Apenas o Administrador de Frota exclui viagens.');
+
+      const id = String(body?.id || '');
+      if (!id) return Response.json({ error: 'Registro ausente.' }, { status: 400 });
+      const trip = await getOrNull(base44, 'FleetTrip', id);
+      if (!trip) return Response.json({ error: 'Viagem não encontrada.' }, { status: 404 });
+
+      await base44.asServiceRole.entities.FleetTrip.delete(id);
+
+      await writeAudit(base44, {
+        actor,
+        action: 'viagem_excluida',
+        resource_type: 'viagem',
+        resource_id: id,
+        resource_label: tripLabel(trip),
+        details: 'Viagem excluída da operação da frota',
+      });
+
+      return Response.json({ ok: true });
+    }
+
+    if (action === 'deleteIncident') {
+      const mayDelete = await requireFleetRole(base44, user, ['fleet_admin']);
+      if (!mayDelete) return deny('Apenas o Administrador de Frota exclui ocorrências.');
+
+      const id = String(body?.id || '');
+      if (!id) return Response.json({ error: 'Registro ausente.' }, { status: 400 });
+      const incident = await getOrNull(base44, 'FleetIncident', id);
+      if (!incident) return Response.json({ error: 'Ocorrência não encontrada.' }, { status: 404 });
+
+      await base44.asServiceRole.entities.FleetIncident.delete(id);
+
+      await writeAudit(base44, {
+        actor,
+        action: 'ocorrencia_excluida',
+        resource_type: 'viagem',
+        resource_id: incident.trip_id || id,
+        resource_label: `${incident.vehicle_plate || ''} · ${String(incident.description || '').slice(0, 60)}`,
+        details: 'Ocorrência excluída da operação da frota',
+      });
+
+      return Response.json({ ok: true });
     }
 
     return Response.json({ error: 'Ação inválida.' }, { status: 400 });

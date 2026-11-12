@@ -100,10 +100,12 @@ export const AUDIT_ACTIONS = {
   reserva_conflito: 'Conflito de reserva',
   viagem_iniciada: 'Viagem iniciada',
   viagem_encerrada: 'Viagem encerrada',
+  viagem_excluida: 'Viagem excluída',
   checklist_saida: 'Checklist de saída',
   checklist_retorno: 'Checklist de retorno',
   abastecimento_registrado: 'Abastecimento registrado',
   ocorrencia_registrada: 'Ocorrência registrada',
+  ocorrencia_excluida: 'Ocorrência excluída',
 };
 
 export function canManage(role) {

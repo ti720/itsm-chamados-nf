@@ -1,9 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { Car, AlertTriangle, MapPin, Clock, Gauge } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Car, AlertTriangle, MapPin, Clock, Gauge, Trash2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
 import { fleetApi } from '@/lib/fleetApi';
-import { formatDuration, formatKm, formatManaus, TRIP_STATUS } from '@/lib/fleetUtils';
+import { canDelete, formatDuration, formatKm, formatManaus, TRIP_STATUS } from '@/lib/fleetUtils';
+import { useFleet } from '@/lib/FleetContext';
 import FleetPhoto from '@/components/fleet/FleetPhoto';
+import DeleteRecordDialog from '@/components/fleet/DeleteRecordDialog';
 import { cn } from '@/lib/utils';
 
 const TABS = [
@@ -12,29 +16,52 @@ const TABS = [
 ];
 
 export default function FleetOps() {
+  const { toast } = useToast();
+  const { role } = useFleet();
+  const mayDelete = canDelete(role);
   const [tab, setTab] = useState('viagens');
   const [trips, setTrips] = useState([]);
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deleting, setDeleting] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [tripsData, incidentsData] = await Promise.all([
+        fleetApi.trips.list(),
+        fleetApi.trips.incidents(),
+      ]);
+      setTrips(tripsData.items || []);
+      setIncidents(incidentsData.items || []);
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        const [tripsData, incidentsData] = await Promise.all([
-          fleetApi.trips.list(),
-          fleetApi.trips.incidents(),
-        ]);
-        setTrips(tripsData.items || []);
-        setIncidents(incidentsData.items || []);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
     load();
-  }, []);
+  }, [load]);
+
+  const remove = async () => {
+    try {
+      if (deleting.kind === 'viagem') {
+        await fleetApi.trips.remove(deleting.record.id);
+        toast({ title: 'Viagem excluída', description: deleting.record.protocol });
+      } else {
+        await fleetApi.trips.removeIncident(deleting.record.id);
+        toast({ title: 'Ocorrência excluída' });
+      }
+      load();
+      return true;
+    } catch (err) {
+      toast({ title: 'Não foi possível excluir', description: err.message, variant: 'destructive' });
+      return false;
+    }
+  };
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-4">
@@ -92,9 +119,22 @@ export default function FleetOps() {
                         {trip.vehicle_label || 'Veículo'} · {trip.protocol}
                       </p>
                     </div>
-                    <span className="rounded-md border border-border px-2 py-0.5 text-[10px] font-semibold">
-                      {TRIP_STATUS[trip.status] || trip.status}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-md border border-border px-2 py-0.5 text-[10px] font-semibold">
+                        {TRIP_STATUS[trip.status] || trip.status}
+                      </span>
+                      {mayDelete && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => setDeleting({ kind: 'viagem', record: trip })}
+                          aria-label="Excluir viagem"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                   <p className="text-xs flex items-start gap-1.5">
                     <MapPin className="w-3.5 h-3.5 mt-0.5 text-muted-foreground shrink-0" />
@@ -134,7 +174,20 @@ export default function FleetOps() {
                   <p className="text-sm font-semibold flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4 text-warning" /> {incident.vehicle_plate || 'Veículo'}
                   </p>
-                  <span className="text-[10px] text-muted-foreground">{formatManaus(incident.occurred_at)}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-muted-foreground">{formatManaus(incident.occurred_at)}</span>
+                    {mayDelete && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => setDeleting({ kind: 'ocorrencia', record: incident })}
+                        aria-label="Excluir ocorrência"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 <p className="text-xs">{incident.description}</p>
                 <p className="text-[11px] text-muted-foreground">Motorista: {incident.driver_name}</p>
@@ -168,6 +221,18 @@ export default function FleetOps() {
           ))}
         </div>
       )}
+
+      <DeleteRecordDialog
+        open={!!deleting}
+        onOpenChange={(value) => { if (!value) setDeleting(null); }}
+        title={deleting?.kind === 'viagem' ? `Excluir viagem ${deleting?.record?.protocol || ''}?` : 'Excluir ocorrência?'}
+        description={
+          deleting?.kind === 'viagem'
+            ? 'O registro da viagem será removido definitivamente. Esta ação não pode ser desfeita.'
+            : 'O registro da ocorrência será removido definitivamente. Esta ação não pode ser desfeita.'
+        }
+        onConfirm={remove}
+      />
     </div>
   );
 }

@@ -61,5 +61,7 @@ export const fleetApi = {
     fuel: (data) => call('fleetTrips', { action: 'fuel', ...data }),
     incident: (data) => call('fleetTrips', { action: 'incident', ...data }),
     incidents: () => call('fleetTrips', { action: 'incidents' }),
+    remove: (id) => call('fleetTrips', { action: 'deleteTrip', id }),
+    removeIncident: (id) => call('fleetTrips', { action: 'deleteIncident', id }),
   },
 };

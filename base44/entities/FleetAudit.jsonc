@@ -37,7 +37,9 @@
         "checklist_saida",
         "checklist_retorno",
         "abastecimento_registrado",
-        "ocorrencia_registrada"
+        "ocorrencia_registrada",
+        "viagem_excluida",
+        "ocorrencia_excluida"
       ],
       "enumColors": [
         "green",
@@ -66,7 +68,9 @@
         "blue",
         "blue",
         "purple",
-        "yellow"
+        "yellow",
+        "red",
+        "red"
       ]
     },
     "result": {
