@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarPlus, ClipboardList } from 'lucide-react';
+import { CalendarPlus, ClipboardList, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
@@ -12,6 +12,7 @@ import RequestFormDialog from '@/components/fleet/RequestFormDialog';
 import RequestDecisionDialog from '@/components/fleet/RequestDecisionDialog';
 import RequestCancelDialog from '@/components/fleet/RequestCancelDialog';
 import DeleteRecordDialog from '@/components/fleet/DeleteRecordDialog';
+import FleetRequestsReport from '@/components/fleet/FleetRequestsReport';
 
 const FILTERS = [{ value: 'todas', label: 'Todas' }, ...Object.entries(REQUEST_STATUS).map(([value, label]) => ({ value, label }))];
 
@@ -28,6 +29,7 @@ export default function FleetRequests() {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('todas');
   const [formOpen, setFormOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [deciding, setDeciding] = useState(null);
   const [cancelling, setCancelling] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -79,11 +81,18 @@ export default function FleetRequests() {
                 : `${items.length} solicitação(ões) sua(s) · ${pending} pendente(s)`}
           </p>
         </div>
-        {requester && (
-          <Button size="sm" onClick={() => setFormOpen(true)}>
-            <CalendarPlus className="w-4 h-4" /> Nova solicitação
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {manage && (
+            <Button size="sm" variant="outline" onClick={() => setReportOpen(true)} disabled={loading || items.length === 0}>
+              <FileText className="w-4 h-4" /> Relatório
+            </Button>
+          )}
+          {requester && (
+            <Button size="sm" onClick={() => setFormOpen(true)}>
+              <CalendarPlus className="w-4 h-4" /> Nova solicitação
+            </Button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -164,6 +173,11 @@ export default function FleetRequests() {
         onOpenChange={(value) => { if (!value) setCancelling(null); }}
         request={cancelling}
         onDone={(message) => { toast({ title: message }); load(); }}
+      />
+      <FleetRequestsReport
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        requests={items}
       />
       <DeleteRecordDialog
         open={!!deleting}
