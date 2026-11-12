@@ -1,0 +1,125 @@
+{
+  "name": "FleetRequest",
+  "type": "object",
+  "title": "Solicita\u00e7\u00e3o de Ve\u00edculo",
+  "description": "Solicita\u00e7\u00e3o de reserva de ve\u00edculo do m\u00f3dulo Driver. Acesso somente pelas fun\u00e7\u00f5es de backend.",
+  "properties": {
+    "protocol": {
+      "type": "string",
+      "description": "Protocolo da solicita\u00e7\u00e3o"
+    },
+    "requester_id": {
+      "type": "string",
+      "description": "ID da conta do solicitante"
+    },
+    "requester_name": {
+      "type": "string"
+    },
+    "requester_email": {
+      "type": "string"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "description": "ID do ve\u00edculo solicitado"
+    },
+    "vehicle_plate": {
+      "type": "string"
+    },
+    "vehicle_label": {
+      "type": "string",
+      "description": "Marca/modelo do ve\u00edculo no momento da solicita\u00e7\u00e3o"
+    },
+    "destination": {
+      "type": "string",
+      "description": "Destino da utiliza\u00e7\u00e3o"
+    },
+    "departure_at": {
+      "type": "string",
+      "description": "Data/hora de sa\u00edda (ISO com fuso de Manaus -04:00)"
+    },
+    "return_at": {
+      "type": "string",
+      "description": "Data/hora prevista de retorno (ISO com fuso de Manaus -04:00)"
+    },
+    "purpose": {
+      "type": "string",
+      "description": "Finalidade da utiliza\u00e7\u00e3o"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendente",
+        "aprovada",
+        "rejeitada",
+        "cancelada"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "pendente",
+      "description": "Situa\u00e7\u00e3o da solicita\u00e7\u00e3o"
+    },
+    "reservation_id": {
+      "type": "string",
+      "description": "Reserva criada na aprova\u00e7\u00e3o"
+    },
+    "decided_at": {
+      "type": "string",
+      "description": "Data/hora da decis\u00e3o (GMT-4)"
+    },
+    "decided_by_name": {
+      "type": "string"
+    },
+    "decided_by_email": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "aprovada",
+        "rejeitada"
+      ],
+      "description": "Decis\u00e3o registrada pelo gestor"
+    },
+    "justification": {
+      "type": "string",
+      "description": "Justificativa da aprova\u00e7\u00e3o ou rejei\u00e7\u00e3o"
+    },
+    "cancelled_at": {
+      "type": "string",
+      "description": "Data/hora do cancelamento (GMT-4)"
+    },
+    "cancelled_by_name": {
+      "type": "string"
+    },
+    "cancelled_reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requester_id",
+    "vehicle_id",
+    "destination",
+    "departure_at",
+    "return_at",
+    "purpose",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "delete": false
+  }
+}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Truck, Users, ShieldCheck, ScrollText, ArrowRight, Gauge } from 'lucide-react';
+import { Truck, Users, ShieldCheck, ScrollText, ArrowRight, Gauge, CalendarPlus } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useFleet } from '@/lib/FleetContext';
@@ -28,31 +28,36 @@ function Tile({ label, value, hint, icon: Icon }) {
 
 export default function FleetHome() {
   const { role } = useFleet();
-  const [data, setData] = useState({ vehicles: [], drivers: [], accesses: [], audit: [], mine: null });
+  const [data, setData] = useState({ vehicles: [], drivers: [], accesses: [], audit: [], mine: null, requests: [] });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     async function load() {
       setLoading(true);
-      const next = { vehicles: [], drivers: [], accesses: [], audit: [], mine: null };
+      const next = { vehicles: [], drivers: [], accesses: [], audit: [], mine: null, requests: [] };
       try {
         if (role === 'driver') {
           const res = await fleetApi.drivers.mine();
           next.mine = res.item;
         } else if (canManage(role)) {
-          const [vehicles, drivers, audit] = await Promise.all([
+          const [vehicles, drivers, audit, requests] = await Promise.all([
             fleetApi.vehicles.list(),
             fleetApi.drivers.list(),
             fleetApi.audit.list(),
+            fleetApi.requests.list(),
           ]);
           next.vehicles = vehicles.items || [];
           next.drivers = drivers.items || [];
+          next.requests = requests.items || [];
           next.audit = (audit.items || []).slice(0, 5);
           if (role === 'fleet_admin') {
             const accesses = await fleetApi.access.list();
             next.accesses = accesses.items || [];
           }
+        } else if (role === 'requester') {
+          const requests = await fleetApi.requests.list();
+          next.requests = requests.items || [];
         }
       } catch {
         // a visão geral é informativa; falhas aparecem nas telas de cadastro
@@ -73,6 +78,7 @@ export default function FleetHome() {
   const activeDrivers = data.drivers.filter((d) => d.status === 'ativo').length;
   const activeAccesses = data.accesses.filter((a) => a.active === true).length;
   const admins = data.accesses.filter((a) => a.active === true && a.fleet_role === 'fleet_admin').length;
+  const pendingRequests = data.requests.filter((r) => r.status === 'pendente').length;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
@@ -90,13 +96,17 @@ export default function FleetHome() {
       </header>
 
       {role === 'requester' && (
-        <Card className="border-dashed bg-muted/30 shadow-none">
-          <CardContent className="p-5">
-            <p className="text-sm font-medium">Seu perfil é Solicitante</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Nesta fase o módulo ainda não possui solicitações: cadastros e gestão de acessos não estão
-              disponíveis para este perfil. Reservas e viagens entram nas próximas etapas.
+        <Card className="border-border/70 shadow-sm">
+          <CardContent className="p-5 space-y-2">
+            <p className="text-sm font-medium">Suas solicitações de veículo</p>
+            <p className="text-xs text-muted-foreground">
+              {loading
+                ? 'Carregando...'
+                : `${data.requests.length} solicitação(ões) registrada(s) · ${pendingRequests} aguardando análise.`}
             </p>
+            <Link to="/frota/solicitacoes" className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+              Abrir solicitações <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </CardContent>
         </Card>
       )}
@@ -152,6 +162,12 @@ export default function FleetHome() {
               icon={Users}
             />
             <Tile
+              label="Solicitações"
+              value={loading ? '—' : data.requests.length}
+              hint={`${pendingRequests} pendente(s) de análise`}
+              icon={CalendarPlus}
+            />
+            <Tile
               label="Acessos de frota"
               value={role === 'fleet_admin' ? (loading ? '—' : activeAccesses) : 'Restrito'}
               hint={
@@ -202,6 +218,21 @@ export default function FleetHome() {
                   </CardContent>
                 </Card>
               </Link>
+              <Link to="/frota/solicitacoes" className="group">
+                <Card className="h-full border-border/70 shadow-sm transition-all group-hover:border-primary/40 group-hover:shadow-md">
+                  <CardContent className="p-4 sm:p-5 flex items-start gap-3">
+                    <span className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+                      <CalendarPlus className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold">Solicitações</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Analisar pedidos de veículo e aprovar reservas dentro do período.
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
             </div>
           </section>
 
@@ -234,8 +265,8 @@ export default function FleetHome() {
             <Gauge className="w-4 h-4" />
           </span>
           <p className="text-xs text-muted-foreground">
-            Reservas, aprovações, viagens, checklists, abastecimento e manutenção ficam bloqueados até a
-            validação de segurança desta fundação.
+            Solicitações e reservas de veículo estão liberadas. Viagens, checklists, abastecimento e
+            manutenção entram nas próximas etapas.
           </p>
         </CardContent>
       </Card>

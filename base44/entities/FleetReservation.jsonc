@@ -1,0 +1,80 @@
+{
+  "name": "FleetReservation",
+  "type": "object",
+  "title": "Reserva de Ve\u00edculo",
+  "description": "Reserva criada a partir de uma solicita\u00e7\u00e3o aprovada. Acesso somente pelas fun\u00e7\u00f5es de backend.",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "description": "Solicita\u00e7\u00e3o de origem"
+    },
+    "protocol": {
+      "type": "string"
+    },
+    "vehicle_id": {
+      "type": "string"
+    },
+    "vehicle_plate": {
+      "type": "string"
+    },
+    "requester_id": {
+      "type": "string"
+    },
+    "requester_name": {
+      "type": "string"
+    },
+    "destination": {
+      "type": "string"
+    },
+    "start_at": {
+      "type": "string",
+      "description": "In\u00edcio do per\u00edodo reservado (ISO com fuso de Manaus -04:00)"
+    },
+    "end_at": {
+      "type": "string",
+      "description": "Fim do per\u00edodo reservado (ISO com fuso de Manaus -04:00)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ativa",
+        "cancelada"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "ativa"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "cancelled_at": {
+      "type": "string"
+    },
+    "cancelled_reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "vehicle_id",
+    "start_at",
+    "end_at",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "fleet_service_only"
+      }
+    },
+    "delete": false
+  }
+}

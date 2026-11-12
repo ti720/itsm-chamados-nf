@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Truck, Users, ShieldCheck, ScrollText, ChevronRight,
+  LayoutDashboard, Truck, Users, ShieldCheck, ScrollText, ChevronRight, CalendarPlus,
 } from 'lucide-react';
 import { useFleet } from '@/lib/FleetContext';
 import { FLEET_ROLES, canManage } from '@/lib/fleetUtils';
@@ -9,6 +9,9 @@ import { cn } from '@/lib/utils';
 
 function fleetNav(role) {
   const items = [{ path: '/frota', label: 'Visão geral', icon: LayoutDashboard }];
+  if (canManage(role) || role === 'requester') {
+    items.push({ path: '/frota/solicitacoes', label: 'Solicitações', icon: CalendarPlus });
+  }
   if (canManage(role)) {
     items.push({ path: '/frota/veiculos', label: 'Veículos', icon: Truck });
     items.push({ path: '/frota/motoristas', label: 'Motoristas', icon: Users });

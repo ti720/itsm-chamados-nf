@@ -13,7 +13,7 @@ export const FLEET_ROLE_DESCRIPTIONS = {
   fleet_admin: 'Administra acessos, veículos e motoristas.',
   fleet_manager: 'Mantém veículos e motoristas, consulta a auditoria.',
   driver: 'Consulta apenas o próprio cadastro de motorista.',
-  requester: 'Acesso ao módulo sem consulta de cadastros nesta fase.',
+  requester: 'Abre e acompanha solicitações de veículo.',
 };
 
 export const MANAGE_ROLES = ['fleet_admin', 'fleet_manager'];
@@ -42,6 +42,20 @@ export const DRIVER_STATUS_STYLES = {
   inativo: 'bg-muted text-muted-foreground border-border',
 };
 
+export const REQUEST_STATUS = {
+  pendente: 'Pendente',
+  aprovada: 'Aprovada',
+  rejeitada: 'Rejeitada',
+  cancelada: 'Cancelada',
+};
+
+export const REQUEST_STATUS_STYLES = {
+  pendente: 'bg-warning/15 text-warning border-warning/25',
+  aprovada: 'bg-success/15 text-success border-success/25',
+  rejeitada: 'bg-destructive/10 text-destructive border-destructive/25',
+  cancelada: 'bg-muted text-muted-foreground border-border',
+};
+
 export const ACCESS_ROLE_STYLES = {
   fleet_admin: 'bg-primary/10 text-primary border-primary/25',
   fleet_manager: 'bg-chart-5/15 text-chart-5 border-chart-5/25',
@@ -60,10 +74,21 @@ export const AUDIT_ACTIONS = {
   motorista_criado: 'Motorista criado',
   motorista_alterado: 'Motorista alterado',
   motorista_inativado: 'Motorista inativado',
+  solicitacao_criada: 'Solicitação criada',
+  solicitacao_aprovada: 'Solicitação aprovada',
+  solicitacao_rejeitada: 'Solicitação rejeitada',
+  solicitacao_cancelada: 'Solicitação cancelada',
+  reserva_criada: 'Reserva criada',
+  reserva_cancelada: 'Reserva cancelada',
+  reserva_conflito: 'Conflito de reserva',
 };
 
 export function canManage(role) {
   return MANAGE_ROLES.includes(role);
+}
+
+export function canRequest(role) {
+  return role === 'requester';
 }
 
 export function formatManaus(value) {
@@ -78,6 +103,15 @@ export function formatManaus(value) {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
+}
+
+export function formatPeriod(startAt, endAt) {
+  if (!startAt || !endAt) return '—';
+  return `${formatManaus(startAt)} até ${formatManaus(endAt)}`;
+}
+
+export function todayManaus() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Manaus' });
 }
 
 export function formatDate(value) {

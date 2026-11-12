@@ -40,4 +40,11 @@ export const fleetApi = {
   audit: {
     list: (actionFilter) => call('fleetAudit', actionFilter ? { action: actionFilter } : {}),
   },
+  requests: {
+    options: () => call('fleetReservations', { action: 'options' }),
+    list: () => call('fleetReservations', { action: 'list' }),
+    save: (data) => call('fleetReservations', { action: 'save', ...data }),
+    decide: (data) => call('fleetReservations', { action: 'decide', ...data }),
+    cancel: (data) => call('fleetReservations', { action: 'cancel', ...data }),
+  },
 };

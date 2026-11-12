@@ -20,7 +20,14 @@
         "veiculo_inativado",
         "motorista_criado",
         "motorista_alterado",
-        "motorista_inativado"
+        "motorista_inativado",
+        "solicitacao_criada",
+        "solicitacao_aprovada",
+        "solicitacao_rejeitada",
+        "solicitacao_cancelada",
+        "reserva_criada",
+        "reserva_cancelada",
+        "reserva_conflito"
       ],
       "enumColors": [
         "green",
@@ -32,7 +39,14 @@
         "gray",
         "green",
         "blue",
-        "gray"
+        "gray",
+        "green",
+        "green",
+        "red",
+        "gray",
+        "green",
+        "gray",
+        "red"
       ]
     },
     "result": {
@@ -66,6 +80,8 @@
         "acesso",
         "veiculo",
         "motorista",
+        "solicitacao",
+        "reserva",
         "modulo"
       ]
     },

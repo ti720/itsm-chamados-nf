@@ -34,6 +34,7 @@ import InventoryReports from './pages/inventory/InventoryReports';
 import InventoryImport from './pages/inventory/InventoryImport';
 import FleetLayout from './components/fleet/FleetLayout';
 import FleetHome from './pages/fleet/FleetHome';
+import FleetRequests from './pages/fleet/FleetRequests';
 import FleetVehicles from './pages/fleet/FleetVehicles';
 import FleetDrivers from './pages/fleet/FleetDrivers';
 import FleetAccess from './pages/fleet/FleetAccess';
@@ -95,6 +96,7 @@ const AuthenticatedApp = () => {
         {/* Driver-Nortefilm — módulo de frota com permissões próprias */}
         <Route path="/frota" element={<FleetLayout />}>
           <Route index element={<FleetHome />} />
+          <Route path="solicitacoes" element={<FleetRequests />} />
           <Route path="veiculos" element={<FleetVehicles />} />
           <Route path="motoristas" element={<FleetDrivers />} />
           <Route path="acessos" element={<FleetAccess />} />
