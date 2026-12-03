@@ -561,18 +561,20 @@ export default function TicketDetail() {
             </Card>
           )}
 
-          {/* Enviar por e-mail (Thunderbird local) */}
-          <Card>
-            <CardContent className="p-4 space-y-2">
-              <Button variant="outline" className="w-full" size="sm" onClick={() => setMailOpen(true)}>
-                <Mail className="w-4 h-4 mr-2" />
-                Enviar por e-mail
-              </Button>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                Abre o rascunho no Thunderbird instalado no seu computador.
-              </p>
-            </CardContent>
-          </Card>
+          {/* Enviar por e-mail (Thunderbird local) — apenas gestores e técnicos */}
+          {isTech && (
+            <Card>
+              <CardContent className="p-4 space-y-2">
+                <Button variant="outline" className="w-full" size="sm" onClick={() => setMailOpen(true)}>
+                  <Mail className="w-4 h-4 mr-2" />
+                  Enviar por e-mail
+                </Button>
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  Abre o rascunho no Thunderbird instalado no seu computador.
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Reopen button for tech/manager */}
           {canReopen && (
