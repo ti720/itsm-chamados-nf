@@ -11,9 +11,10 @@ import TicketChat from '@/components/tickets/TicketChat';
 import TicketTimeline from '@/components/tickets/TicketTimeline';
 import RatingDialog from '@/components/tickets/RatingDialog';
 import CloseTicketDialog from '@/components/tickets/CloseTicketDialog';
+import ThunderbirdEmailDialog from '@/components/tickets/ThunderbirdEmailDialog';
 import { categoryLabels, statusLabels, activeStatuses, closedStatuses } from '@/lib/ticketUtils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, RotateCcw, Clock, Trash2, SendHorizonal, UserCheck, Pause, Play } from 'lucide-react';
+import { ArrowLeft, User, Calendar, Tag, Building2, Wrench, Star, XCircle, RotateCcw, Clock, Trash2, SendHorizonal, UserCheck, Pause, Play, Mail } from 'lucide-react';
 import { logAudit } from '@/lib/auditLog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -34,6 +35,7 @@ export default function TicketDetail() {
   const [assignOpen, setAssignOpen] = useState(false);
   const [selectedTechId, setSelectedTechId] = useState('');
   const [techCloseOpen, setTechCloseOpen] = useState(false);
+  const [mailOpen, setMailOpen] = useState(false);
 
   const { id: ticketId } = useParams();
 
@@ -559,6 +561,19 @@ export default function TicketDetail() {
             </Card>
           )}
 
+          {/* Enviar por e-mail (Thunderbird local) */}
+          <Card>
+            <CardContent className="p-4 space-y-2">
+              <Button variant="outline" className="w-full" size="sm" onClick={() => setMailOpen(true)}>
+                <Mail className="w-4 h-4 mr-2" />
+                Enviar por e-mail
+              </Button>
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                Abre o rascunho no Thunderbird instalado no seu computador.
+              </p>
+            </CardContent>
+          </Card>
+
           {/* Reopen button for tech/manager */}
           {canReopen && (
             <Card className="border-cyan-200 bg-cyan-50">
@@ -639,6 +654,8 @@ export default function TicketDetail() {
       />
 
       <RatingDialog open={ratingOpen} onOpenChange={setRatingOpen} onSubmit={handleRating} loading={ratingLoading} />
+
+      <ThunderbirdEmailDialog open={mailOpen} onOpenChange={setMailOpen} ticket={ticket} />
 
       {/* Encerrar pelo técnico */}
       <AlertDialog open={techCloseOpen} onOpenChange={setTechCloseOpen}>
