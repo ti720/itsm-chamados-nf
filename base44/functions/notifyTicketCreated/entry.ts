@@ -30,8 +30,17 @@ export default async function(req) {
       outros: 'Outros',
     };
 
-    const subject = `🔔 Novo chamado aberto — ${title} [${priorityText[priority] || priority}]`;
-    const emailBody = `Olá!\n\nUm novo chamado foi aberto e está aguardando atendimento.\n\n📌 Título: ${title}\n🔢 Protocolo: #${protocol}\n🏢 Setor: ${sector || 'Não informado'}\n🗂️ Categoria: ${categoryText[category] || category}\n⚡ Prioridade: ${priorityText[priority] || priority}\n👤 Solicitante: ${userName} (${userEmail})\n\n📝 Descrição:\n${description || '(sem descrição)'}\n\nAcesse o sistema para assumir e atender este chamado.\n\nAtenciosamente,\nSistema de Suporte TI — NORTEFILM`;
+    const variables = {
+      protocol,
+      ticket_title: title,
+      sector: sector || 'Não informado',
+      category: categoryText[category] || category || '—',
+      priority: priorityText[priority] || priority || '—',
+      requester_name: userName || '—',
+      requester_email: userEmail || '',
+      description: description || 'Sem descrição informada.',
+      ticket_url: `https://norte-film-help.base44.app/chamado/${ticketId}`,
+    };
 
     let sent = 0;
     let failed = 0;
@@ -39,8 +48,9 @@ export default async function(req) {
       try {
         await base44.asServiceRole.integrations.Core.SendEmail({
           to: recipient.email,
-          subject,
-          body: emailBody,
+          template_name: 'TicketCreated',
+          variables,
+          category: 'transactional',
         });
         sent++;
       } catch (e) {

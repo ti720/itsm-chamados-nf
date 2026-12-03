@@ -30,23 +30,19 @@ export default async function (req) {
       cancelado: 'Cancelado',
     };
 
-    const subject = `✅ Chamado #${ticket.protocol} encerrado — ${ticket.title}`;
-    const text =
-      `Olá, ${ticket.user_name || 'Usuário'}!\n\n` +
-      `Seu chamado foi encerrado.\n\n` +
-      `📌 Título: ${ticket.title}\n` +
-      `🔢 Protocolo: #${ticket.protocol}\n` +
-      `📋 Status: ${statusText[status] || status || 'Encerrado'}\n` +
-      `👤 Encerrado por: ${closedByLabel || '—'}\n` +
-      (ticket.technician_name ? `🔧 Técnico responsável: ${ticket.technician_name}\n` : '') +
-      (reason ? `📝 Motivo: ${reason}\n` : '') +
-      `\nCaso precise de mais suporte, abra um novo chamado.\n\n` +
-      `Atenciosamente,\nEquipe de Suporte TI — NORTEFILM`;
-
     await base44.asServiceRole.integrations.Core.SendEmail({
       to: ticket.user_email,
-      subject,
-      body: text,
+      template_name: 'TicketClosed',
+      variables: {
+        protocol: ticket.protocol || '—',
+        ticket_title: ticket.title || '—',
+        status: statusText[status] || status || 'Encerrado',
+        closed_by: closedByLabel || '—',
+        technician_name: ticket.technician_name || '—',
+        reason: reason || 'Não informado',
+        ticket_url: `https://norte-film-help.base44.app/chamado/${ticket.id}`,
+      },
+      category: 'transactional',
     });
 
     return Response.json({ ok: true });

@@ -1,0 +1,70 @@
+<mjml>
+  <mj-head>
+    <mj-title>Novo chamado aberto — {{ticket_title}}</mj-title>
+    <mj-preview>Protocolo {{protocol}} · Prioridade {{priority}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Inter, Helvetica, Arial, sans-serif" />
+      <mj-text color="#2b2b2b" font-size="15px" line-height="1.55" padding="0" />
+      <mj-button background-color="#1f1f1f" color="#ffffff" border-radius="10px" font-size="15px" font-weight="700" inner-padding="16px 30px" align="left" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f4f4f5" width="600px">
+    <mj-section background-color="#1f1f1f" padding="26px 32px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6a122f1672d9cebcb033f112/8b0b0e27e_logo.png" width="44px" align="left" padding="0 0 14px 0" alt="CAD-PRO Nortefilm" />
+        <mj-text color="#ffffff" font-size="17px" font-weight="700">CAD-PRO Nortefilm</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#ffffff" padding="40px 40px 4px">
+      <mj-column>
+        <mj-text font-size="32px" font-weight="700" line-height="1.15" color="#1a1a1a" padding="0 0 12px 0">Novo chamado aberto</mj-text>
+        <mj-text color="#6a6a6a" font-size="15px" padding="0 0 26px 0">Um novo chamado foi registrado no ITSM e aguarda atendimento.</mj-text>
+        <mj-text padding="0">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%">
+            <tr>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;width:36%;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:#8a8a8a;vertical-align:top">Protocolo</td>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;color:#1a1a1a">#{{protocol}}</td>
+            </tr>
+            <tr>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:#8a8a8a;vertical-align:top">Título</td>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;color:#1a1a1a">{{ticket_title}}</td>
+            </tr>
+            <tr>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:#8a8a8a;vertical-align:top">Setor</td>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;color:#2b2b2b">{{sector}}</td>
+            </tr>
+            <tr>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:#8a8a8a;vertical-align:top">Categoria</td>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;color:#2b2b2b">{{category}}</td>
+            </tr>
+            <tr>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:#8a8a8a;vertical-align:top">Prioridade</td>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;color:#1a1a1a">{{priority}}</td>
+            </tr>
+            <tr>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:#8a8a8a;vertical-align:top">Solicitante</td>
+              <td style="padding:14px 0;border-bottom:1px solid #e5e7eb;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;color:#2b2b2b">{{requester_name}} · {{requester_email}}</td>
+            </tr>
+            <tr>
+              <td style="padding:14px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:#8a8a8a;vertical-align:top">Descrição</td>
+              <td style="padding:14px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;color:#2b2b2b">{{description}}</td>
+            </tr>
+          </table>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#ffffff" padding="20px 40px 40px">
+      <mj-column>
+        <mj-button href="{{ticket_url}}">Abrir chamado no ITSM</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f4f4f5" padding="22px 32px">
+      <mj-column>
+        <mj-text align="center" color="#8a8a8a" font-size="12px">CAD-PRO Nortefilm · Notificação automática do sistema</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>
