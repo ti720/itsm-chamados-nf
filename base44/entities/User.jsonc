@@ -9,8 +9,7 @@
         "user",
         "technician",
         "manager",
-        "portaria",
-        "fiscal"
+        "portaria"
       ],
       "default": "user",
       "description": "Perfil do usu\u00e1rio no sistema"
