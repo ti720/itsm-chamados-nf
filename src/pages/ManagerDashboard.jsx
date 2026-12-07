@@ -64,8 +64,8 @@ export default function ManagerDashboard() {
         <StatCard title="Em Atendimento" value={inProgress} icon={Headphones} color="bg-purple-500" to="/chamados?status=em_atendimento" />
         <StatCard title="Encerrados" value={closed} icon={CheckCircle2} color="bg-green-500" to="/chamados?status=encerrado" />
         <StatCard title="Críticos" value={critical} icon={AlertTriangle} color="bg-red-500" to="/chamados?priority=critica" />
-        <StatCard title="Tempo Médio (h)" value={avgTime} icon={Timer} color="bg-orange-500" to="/relatorios" />
-        <StatCard title="Satisfação" value={avgRating} icon={Star} color="bg-yellow-500" subtitle={`${ratings.length} avaliações`} to="/relatorios" />
+        <StatCard title="Tempo Médio (h)" value={avgTime} icon={Timer} color="bg-orange-500" to="/relatorios-gerenciais" />
+        <StatCard title="Satisfação" value={avgRating} icon={Star} color="bg-yellow-500" subtitle={`${ratings.length} avaliações`} to="/relatorios-gerenciais" />
         <StatCard title="Técnicos Ativos" value={techData.length} icon={Users} color="bg-indigo-500" to="/usuarios" />
       </div>
 
