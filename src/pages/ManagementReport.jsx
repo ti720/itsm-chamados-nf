@@ -11,6 +11,7 @@ import CategoryChart from '@/components/reports/CategoryChart';
 import PriorityChart from '@/components/reports/PriorityChart';
 import RankedTable from '@/components/reports/RankedTable';
 import ExecutiveAnalysis from '@/components/reports/ExecutiveAnalysis';
+import ReportSignature from '@/components/reports/ReportSignature';
 import {
   buildReport,
   buildAnalysis,
@@ -200,6 +201,8 @@ export default function ManagementReport() {
                 </div>
               </div>
             </Card>
+
+            <ReportSignature />
           </>
         )}
       </div>

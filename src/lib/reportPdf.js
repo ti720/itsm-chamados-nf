@@ -236,6 +236,61 @@ function drawCover(doc, report, meta) {
   doc.text('Documento gerado automaticamente pelo sistema ITSM · NorteFilm Indústria de Embalagens LTDA', M, PAGE_H - 18);
 }
 
+const SIGNATURE = {
+  name: 'Daniel Sátiro',
+  role: 'Analista TI - Pleno Tecnologia da Informação',
+  company: 'Nortefilm',
+  companyRest: 'Governança, Infraestrutura e Transformação Digital',
+  specialty: 'Especialista Infraestrutura de Redes',
+  phone: '+55 92 99291-4446 - Whatsapp',
+  url: 'https://wa.me/5592992914446',
+};
+
+function drawSignature(doc, y, subtitle) {
+  y = ensureSpace(doc, y, 44, subtitle);
+  y += 4;
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.3);
+  doc.line(M, y, PAGE_W - M, y);
+  y += 9;
+
+  doc.setFillColor(...ACCENT);
+  doc.rect(M, y - 4, 2.6, 5.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11.5);
+  doc.setTextColor(...NAVY_DARK);
+  doc.text(SIGNATURE.name, M + 5, y);
+
+  y += 5.8;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(...TEXT);
+  doc.text(SIGNATURE.role, M + 5, y);
+
+  y += 4.8;
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...NAVY);
+  doc.text(SIGNATURE.company, M + 5, y);
+  const companyW = doc.getTextWidth(SIGNATURE.company);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...GRAY);
+  doc.text(` ${SIGNATURE.companyRest}`, M + 5 + companyW, y);
+
+  y += 4.8;
+  doc.setTextColor(...TEXT);
+  doc.text(SIGNATURE.specialty, M + 5, y);
+
+  y += 5.2;
+  doc.setTextColor(...ACCENT);
+  doc.textWithLink(SIGNATURE.phone, M + 5, y, { url: SIGNATURE.url });
+  const linkW = doc.getTextWidth(SIGNATURE.phone);
+  doc.setDrawColor(...ACCENT);
+  doc.setLineWidth(0.2);
+  doc.line(M + 5, y + 1.1, M + 5 + linkW, y + 1.1);
+
+  return y + 6;
+}
+
 function addFooters(doc) {
   const totalPages = doc.getNumberOfPages();
   const contentPages = totalPages - 1;
@@ -344,6 +399,9 @@ export function generateManagementReportPdf(report, meta) {
     doc.circle(M + 1.2, y - 1.2, 0.9, 'F');
     y = paragraph(doc, y, text, subtitle, { size: 8.8, gap: 3 });
   });
+
+  // Assinatura do responsável
+  y = drawSignature(doc, y, subtitle);
 
   addFooters(doc);
   doc.save(meta.fileName || 'relatorio-gerencial-ti.pdf');
