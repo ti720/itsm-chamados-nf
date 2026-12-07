@@ -25,6 +25,7 @@ const navByRole = {
     { path: '/', label: 'Início', icon: 'Home' },
     { path: '/painel-tecnico', label: 'Painel Técnico', icon: 'Monitor' },
     { path: '/relatorios', label: 'Relatórios', icon: 'FileText' },
+    { path: '/relatorios-gerenciais', label: 'Relatórios Gerenciais', icon: 'BarChart3' },
     { path: '/sala-reuniao', label: 'Sala de Reunião', icon: 'CalendarDays' },
     { path: '/sala-reuniao/admin', label: 'Painel Sala', icon: 'BarChart3' },
     { path: '/usuarios', label: 'Usuários', icon: 'Users' },

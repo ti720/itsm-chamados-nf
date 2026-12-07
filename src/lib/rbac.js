@@ -11,7 +11,7 @@ export const ROLES = {
 export const allowedRoutes = {
   user: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/sala-reuniao', '/pedido-saida'],
   technician: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/relatorios', '/sala-reuniao'],
-  manager: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/dashboard', '/relatorios', '/usuarios', '/setores', '/sala-reuniao', '/sala-reuniao/admin', '/pedido-saida'],
+  manager: ['/', '/novo-chamado', '/chamados', '/chamado/:id', '/painel-tecnico', '/dashboard', '/relatorios', '/relatorios-gerenciais', '/usuarios', '/setores', '/sala-reuniao', '/sala-reuniao/admin', '/pedido-saida'],
   portaria: ['/', '/pedido-saida'],
 };
 

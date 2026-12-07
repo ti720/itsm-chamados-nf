@@ -14,6 +14,7 @@ import TicketDetail from './pages/TicketDetail';
 import TechPanel from './pages/TechPanel';
 import ManagerDashboard from './pages/ManagerDashboard';
 import Reports from './pages/Reports';
+import ManagementReport from './pages/ManagementReport';
 import UserAdmin from './pages/UserAdmin';
 import SectorAdmin from './pages/SectorAdmin';
 import MeetingRoomPage from './pages/MeetingRoomPage.jsx';
@@ -82,6 +83,7 @@ const AuthenticatedApp = () => {
         <Route path="/painel-tecnico" element={<TechPanel />} />
         <Route path="/dashboard" element={<ManagerDashboard />} />
         <Route path="/relatorios" element={<Reports />} />
+        <Route path="/relatorios-gerenciais" element={<ManagementReport />} />
         <Route path="/usuarios" element={<UserAdmin />} />
         <Route path="/setores" element={<SectorAdmin />} />
         <Route path="/sala-reuniao" element={<MeetingRoomPage />} />
