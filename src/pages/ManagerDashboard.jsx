@@ -7,10 +7,12 @@ import { categoryLabels, statusLabels, priorityLabels } from '@/lib/ticketUtils'
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { TicketCheck, Clock, AlertTriangle, Users, Star, Headphones, CheckCircle2, Timer } from 'lucide-react';
 import { hoursBetween } from '@/lib/timeService';
+import useTicketRealtime from '@/hooks/useTicketRealtime';
 
 const COLORS = ['#1e40af', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#6366f1', '#ec4899'];
 
 export default function ManagerDashboard() {
+  useTicketRealtime();
   const { data: tickets = [] } = useQuery({
     queryKey: ['all-tickets-dash'],
     queryFn: () => base44.entities.Ticket.list('-created_date', 500),

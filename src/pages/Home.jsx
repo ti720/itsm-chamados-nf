@@ -5,10 +5,12 @@ import StaffHome from './StaffHome';
 import PedidoSaida from './PedidoSaida';
 import PendingExitAlert from '@/components/saida/PendingExitAlert';
 import FleetQuickAccess from '@/components/fleet/FleetQuickAccess';
+import useTicketRealtime from '@/hooks/useTicketRealtime';
 
 export default function Home() {
   const { user } = useOutletContext();
   const role = user?.role || 'user';
+  useTicketRealtime();
 
   const isExitOnly = user?.acesso_somente_saida || role === 'portaria';
 

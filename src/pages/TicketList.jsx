@@ -7,9 +7,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import TicketCard from '@/components/tickets/TicketCard';
 import { categoryLabels, statusLabels, priorityLabels } from '@/lib/ticketUtils';
 import { Search, Filter, User } from 'lucide-react';
+import useTicketRealtime from '@/hooks/useTicketRealtime';
 
 export default function TicketList() {
   const { user } = useOutletContext();
+  useTicketRealtime();
   const urlParams = new URLSearchParams(window.location.search);
   const [search, setSearch] = useState('');
   const [requesterFilter, setRequesterFilter] = useState('');

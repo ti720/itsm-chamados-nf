@@ -9,10 +9,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { statusLabels } from '@/lib/ticketUtils';
 import { hoursBetween } from '@/lib/timeService';
 import { Inbox, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import useTicketRealtime from '@/hooks/useTicketRealtime';
 
 export default function TechPanel() {
   const { user } = useOutletContext();
   const [tab, setTab] = useState('fila');
+  useTicketRealtime();
 
   const { data: allTickets = [], isLoading } = useQuery({
     queryKey: ['tech-tickets'],
