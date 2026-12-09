@@ -12,8 +12,6 @@ import { PlusCircle, Paperclip, X, Image, Loader2, CheckCircle2, Eye } from 'luc
 import { useToast } from '@/components/ui/use-toast';
 import { useQuery } from '@tanstack/react-query';
 import { logAudit } from '@/lib/auditLog';
-import AudioAttachInput from '@/components/tickets/AudioAttachInput';
-import AudioPlayer, { isAudioUrl } from '@/components/tickets/AudioPlayer';
 
 export default function NewTicket() {
   const { user } = useOutletContext();
@@ -22,8 +20,8 @@ export default function NewTicket() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(null);
   const [attachments, setAttachments] = useState([]);
-  const [audioAttachments, setAudioAttachments] = useState([]);
   const [form, setForm] = useState({
+    requester_name: '',
     title: '',
     description: '',
     category: '',
@@ -48,17 +46,9 @@ export default function NewTicket() {
     setAttachments(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleAudioAttached = (url, transcription) => {
-    setAudioAttachments(prev => [...prev, { url, transcription }]);
-  };
-
-  const removeAudioAttachment = (index) => {
-    setAudioAttachments(prev => prev.filter((_, i) => i !== index));
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title || !form.category || !form.sector) {
+    if (!form.requester_name.trim() || !form.title || !form.category || !form.sector) {
       toast({ title: 'Preencha todos os campos obrigatórios', variant: 'destructive' });
       return;
     }
@@ -66,10 +56,13 @@ export default function NewTicket() {
     let ticket;
     try {
       ticket = await base44.entities.Ticket.create({
-        ...form,
+        title: form.title,
+        description: form.description,
+        category: form.category,
+        priority: form.priority,
         protocol: generateProtocol(),
         status: 'aberto',
-        user_name: user?.full_name || 'Usuário',
+        user_name: form.requester_name.trim(),
         user_email: user?.email,
         sector: form.sector,
         attachments,
@@ -80,35 +73,14 @@ export default function NewTicket() {
       return;
     }
 
-    // Publica áudios gravados na abertura como mensagens — fluxo principal (garante presença na timeline)
-    for (const audio of audioAttachments) {
-      try {
-        let msg = '🎙️ Mensagem de áudio (enviada na abertura)';
-        if (audio.transcription) {
-          msg += `\n\n📝 Transcrição automática:\n${audio.transcription}`;
-        }
-        await base44.entities.TicketMessage.create({
-          ticket_id: ticket.id,
-          ticket_owner_email: user?.email,
-          sender_name: user?.full_name,
-          sender_email: user?.email,
-          sender_role: 'user',
-          message: msg,
-          attachment_url: audio.url,
-        });
-      } catch (e) {
-        console.error('Erro ao publicar áudio no chamado:', e);
-      }
-    }
-
-    // Confirmação — áudios já publicados
+    // Confirmação
     toast({ title: 'Chamado aberto com sucesso!', description: `Protocolo: ${ticket.protocol}` });
     setSuccess(ticket);
 
     // Ações secundárias (auditoria, mensagem de sistema, notificações) — best-effort
     (async () => {
       try {
-        await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${user?.full_name}` });
+        await logAudit({ resource_type: 'ticket', resource_id: ticket.id, resource_title: ticket.title, resource_protocol: ticket.protocol, action: 'criado', actor: user, sector: form.sector, category: form.category, priority: form.priority, status_after: 'aberto', details: `Chamado aberto por ${form.requester_name.trim()}` });
       } catch (e) {}
 
       try {
@@ -118,7 +90,7 @@ export default function NewTicket() {
           sender_name: 'Sistema',
           sender_email: user?.email,
           sender_role: 'system',
-          message: `✅ Chamado aberto por ${user?.full_name}.`,
+          message: `✅ Chamado aberto por ${form.requester_name.trim()}.`,
         });
       } catch (e) {}
 
@@ -131,7 +103,7 @@ export default function NewTicket() {
           category: form.category,
           priority: form.priority,
           description: form.description,
-          userName: user?.full_name || 'Usuário',
+          userName: form.requester_name.trim(),
           userEmail: user?.email,
         });
       } catch (e) {
@@ -144,9 +116,8 @@ export default function NewTicket() {
 
   const resetForm = () => {
     setSuccess(null);
-    setForm({ title: '', description: '', category: '', priority: 'media', sector: user?.sector || '' });
+    setForm({ requester_name: '', title: '', description: '', category: '', priority: 'media', sector: user?.sector || '' });
     setAttachments([]);
-    setAudioAttachments([]);
   };
 
   if (success) {
@@ -186,6 +157,16 @@ export default function NewTicket() {
         <CardContent className="p-6">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
+              <Label htmlFor="requester_name">Seu Nome *</Label>
+              <Input
+                id="requester_name"
+                placeholder="Informe seu nome completo"
+                value={form.requester_name}
+                onChange={e => setForm({ ...form, requester_name: e.target.value })}
+              />
+            </div>
+
+            <div>
               <Label htmlFor="title">Título *</Label>
               <Input
                 id="title"
@@ -204,29 +185,6 @@ export default function NewTicket() {
                 value={form.description}
                 onChange={e => setForm({ ...form, description: e.target.value })}
               />
-              {/* Gravação de áudio — junto da descrição */}
-              <div className="mt-2">
-                <AudioAttachInput onAttached={handleAudioAttached} />
-              </div>
-              {audioAttachments.length > 0 && (
-                <div className="flex flex-col gap-2 mt-3">
-                  {audioAttachments.map((audio, i) => (
-                    <div key={i} className="relative flex items-center gap-3 p-2 rounded-lg border bg-muted/30">
-                      <AudioPlayer url={audio.url} />
-                      {audio.transcription && (
-                        <span className="text-xs text-muted-foreground italic truncate flex-1">📝 {audio.transcription}</span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removeAudioAttachment(i)}
-                        className="w-5 h-5 bg-destructive text-white rounded-full flex items-center justify-center flex-shrink-0"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
 
             <div>
