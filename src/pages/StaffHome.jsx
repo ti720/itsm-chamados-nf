@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import StatCard from '@/components/dashboard/StatCard';
 import TicketCard from '@/components/tickets/TicketCard';
 import { PlusCircle, List, Clock, CheckCircle2, AlertTriangle, Headphones, Monitor, BarChart3, CalendarDays, DoorOpen } from 'lucide-react';
-import { activeStatuses } from '@/lib/ticketUtils';
+import { activeStatuses, closedStatuses } from '@/lib/ticketUtils';
 import FleetQuickAccess from '@/components/fleet/FleetQuickAccess';
 
 export default function StaffHome({ user }) {
@@ -23,7 +23,7 @@ export default function StaffHome({ user }) {
   const inProgress = tickets.filter(t => t.status === 'em_atendimento').length;
   const resolved = tickets.filter(t => ['resolvido', 'encerrado', 'encerrado_usuario', 'encerrado_tecnico'].includes(t.status)).length;
   const critical = tickets.filter(t => t.priority === 'critica' && activeStatuses.includes(t.status)).length;
-  const recentTickets = tickets.slice(0, 5);
+  const recentTickets = tickets.filter(t => !closedStatuses.includes(t.status)).slice(0, 5);
 
   const isManager = role === 'manager';
 
