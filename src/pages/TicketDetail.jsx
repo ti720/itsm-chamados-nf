@@ -407,7 +407,7 @@ export default function TicketDetail() {
                 </CardHeader>
                 {/* Timeline scroll area */}
                 <div className="flex-1 overflow-y-auto px-2" style={{ maxHeight: 360 }}>
-                  <TicketTimeline messages={allMessages} currentUserEmail={user?.email} />
+                  <TicketTimeline messages={allMessages} currentUserEmail={user?.email} ticketId={ticketId} canModerate={isManager} />
                 </div>
                 {/* Chat input */}
                 <TicketChat
