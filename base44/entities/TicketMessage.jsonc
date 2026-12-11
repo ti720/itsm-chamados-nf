@@ -77,14 +77,28 @@
       ]
     },
     "update": {
-      "user_condition": {
-        "role": "manager"
-      }
+      "$or": [
+        {
+          "data.sender_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
     },
     "delete": {
-      "user_condition": {
-        "role": "manager"
-      }
+      "$or": [
+        {
+          "data.sender_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        }
+      ]
     }
   }
 }
