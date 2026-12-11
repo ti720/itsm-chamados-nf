@@ -17,8 +17,8 @@ export default function TimelineMessageItem({ msg, isMe, cfg, canModerate, ticke
   const [saving, setSaving] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const canEdit = (isMe || canModerate) && !msg.attachment_url;
-  const canDelete = isMe || canModerate;
+  const canEdit = !msg.attachment_url && (canModerate || (isMe && !msg.edited));
+  const canDelete = canModerate;
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['ticket-messages-all', ticketId] });
@@ -32,7 +32,7 @@ export default function TimelineMessageItem({ msg, isMe, cfg, canModerate, ticke
       return;
     }
     setSaving(true);
-    await base44.entities.TicketMessage.update(msg.id, { message: draft.trim() });
+    await base44.entities.TicketMessage.update(msg.id, { message: draft.trim(), edited: true });
     setSaving(false);
     setEditing(false);
     refresh();
@@ -117,6 +117,7 @@ export default function TimelineMessageItem({ msg, isMe, cfg, canModerate, ticke
         <div className={cn('flex items-center gap-1.5 mt-1', isMe && 'flex-row-reverse')}>
           <p className="text-[10px] text-muted-foreground">
             {formatManausDayMonthTime(msg.created_date)}
+            {msg.edited && <span className="text-muted-foreground/60"> · editada</span>}
           </p>
           {!editing && canEdit && (
             <button
