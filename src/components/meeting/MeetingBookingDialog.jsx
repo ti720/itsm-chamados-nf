@@ -29,7 +29,13 @@ function hasConflict(bookings, date, startTime, endTime, excludeId = null) {
   );
 }
 
-export default function MeetingBookingDialog({ open, onOpenChange, user, existingBookings, onSuccess, defaultDate }) {
+function addMinutes(time, mins) {
+  const [h, m] = String(time || '09:00').split(':').map(Number);
+  const total = Math.min(h * 60 + m + mins, 22 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export default function MeetingBookingDialog({ open, onOpenChange, user, existingBookings, onSuccess, defaultDate, template }) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -53,16 +59,36 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
   });
 
   useEffect(() => {
-    if (open && user) {
-      setForm(f => ({
-        ...f,
+    if (!open || !user) return;
+    setGuests([]);
+    setGuestInput('');
+    if (template) {
+      const start = template.end_time === '22:00' ? '21:00' : (template.end_time || '09:00');
+      setForm({
+        requester_name: template.requester_name || user.full_name || '',
+        sector: template.sector || '',
+        title: template.title || '',
+        description: template.description || '',
+        date: template.date || defaultDate || today,
+        start_time: start,
+        end_time: addMinutes(start, 60),
+        participants_count: template.participants_count || 2,
+        observations: template.observations || '',
+      });
+    } else {
+      setForm({
         requester_name: user.full_name || '',
+        sector: '',
+        title: '',
+        description: '',
         date: defaultDate || today,
-      }));
-      setGuests([]);
-      setGuestInput('');
+        start_time: '09:00',
+        end_time: '10:00',
+        participants_count: 2,
+        observations: '',
+      });
     }
-  }, [open, user, defaultDate]);
+  }, [open, user, defaultDate, template]);
 
   const { data: sectors = [] } = useQuery({
     queryKey: ['sectors-meeting'],
@@ -168,7 +194,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="w-5 h-5 text-indigo-600" />
-            Nova Reserva — Sala de Reunião
+            {template ? 'Clonar Reserva — Sala de Reunião' : 'Nova Reserva — Sala de Reunião'}
           </DialogTitle>
         </DialogHeader>
 

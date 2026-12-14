@@ -7,7 +7,7 @@ import {
   eachDayOfInterval, getDay, addMonths, subMonths, isBefore, startOfDay
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { CalendarDays, Plus, ChevronLeft, ChevronRight, Clock, Users, List, LayoutGrid } from 'lucide-react';
+import { CalendarDays, Plus, ChevronLeft, ChevronRight, Clock, Users, List, LayoutGrid, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import MeetingBookingDialog from '@/components/meeting/MeetingBookingDialog';
@@ -47,6 +47,7 @@ export default function MeetingRoomPage() {
   const queryClient = useQueryClient();
   const [bookingOpen, setBookingOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [cloneTemplate, setCloneTemplate] = useState(null);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'list'
@@ -253,7 +254,21 @@ export default function MeetingRoomPage() {
                         >
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-sm font-semibold line-clamp-1">{booking.title}</p>
-                            <StatusBadge status={booking.computedStatus} />
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <StatusBadge status={booking.computedStatus} />
+                              <button
+                                type="button"
+                                title="Clonar para outro horário"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCloneTemplate(booking);
+                                  setBookingOpen(true);
+                                }}
+                                className="p-1 rounded-md text-muted-foreground hover:bg-white/80 hover:text-indigo-600 transition-colors"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                           <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{booking.start_time} – {booking.end_time}</span>
@@ -313,11 +328,12 @@ export default function MeetingRoomPage() {
       {/* Dialogs */}
       <MeetingBookingDialog
         open={bookingOpen}
-        onOpenChange={setBookingOpen}
+        onOpenChange={(v) => { setBookingOpen(v); if (!v) setCloneTemplate(null); }}
         user={user}
         existingBookings={activeBookings}
         onSuccess={handleSuccess}
         defaultDate={selectedDate}
+        template={cloneTemplate}
       />
       {selectedBooking && (
         <MeetingDetailDialog
