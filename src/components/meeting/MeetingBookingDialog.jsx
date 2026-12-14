@@ -36,6 +36,7 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
   const [guestInput, setGuestInput] = useState('');
   const [guests, setGuests] = useState([]);
   const [guestFocused, setGuestFocused] = useState(false);
+  const [dayBookings, setDayBookings] = useState([]);
 
   const today = format(new Date(), 'yyyy-MM-dd');
 
@@ -73,10 +74,30 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
     queryFn: () => base44.entities.User.list('full_name', 500),
   });
 
+  // Recarrega do servidor as reservas ativas da data escolhida (de qualquer usuário)
+  useEffect(() => {
+    if (!open || !form.date) {
+      setDayBookings([]);
+      return;
+    }
+    setDayBookings(
+      (existingBookings || []).filter(b =>
+        b.date === form.date && (b.status === 'agendado' || b.status === 'em_andamento')
+      )
+    );
+    let alive = true;
+    base44.entities.MeetingRoom.filter({ date: form.date }).then(res => {
+      if (!alive) return;
+      const items = Array.isArray(res) ? res : (res?.items || []);
+      setDayBookings(items.filter(b => b.status === 'agendado' || b.status === 'em_andamento'));
+    });
+    return () => { alive = false; };
+  }, [open, form.date, existingBookings]);
+
   useEffect(() => {
     if (!form.date || !form.start_time || !form.end_time) return;
-    setConflict(hasConflict(existingBookings, form.date, form.start_time, form.end_time));
-  }, [form.date, form.start_time, form.end_time, existingBookings]);
+    setConflict(hasConflict(dayBookings, form.date, form.start_time, form.end_time));
+  }, [form.date, form.start_time, form.end_time, dayBookings]);
 
   const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
 
@@ -93,12 +114,17 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
     form.date >= today;
 
   const handleSubmit = async () => {
-    // Double-check conflict before saving
-    if (hasConflict(existingBookings, form.date, form.start_time, form.end_time)) {
+    // Revalida no servidor antes de salvar (apenas sobreposição de horário bloqueia)
+    setLoading(true);
+    const res = await base44.entities.MeetingRoom.filter({ date: form.date });
+    const currentDay = (Array.isArray(res) ? res : (res?.items || []))
+      .filter(b => b.status === 'agendado' || b.status === 'em_andamento');
+    if (hasConflict(currentDay, form.date, form.start_time, form.end_time)) {
+      setDayBookings(currentDay);
       setConflict(true);
+      setLoading(false);
       return;
     }
-    setLoading(true);
     const booking = await base44.entities.MeetingRoom.create({
       ...form,
       participants_count: Number(form.participants_count),
@@ -127,6 +153,8 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
     onOpenChange(false);
     setLoading(false);
   };
+
+  const occupied = [...dayBookings].sort((a, b) => a.start_time.localeCompare(b.start_time));
 
   const addGuest = (email) => {
     const e = email.trim();
@@ -207,6 +235,23 @@ export default function MeetingBookingDialog({ open, onOpenChange, user, existin
               </Select>
             </div>
           </div>
+
+          {/* Horários ocupados na data */}
+          {occupied.length > 0 && (
+            <div className="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-3">
+              <p className="font-semibold mb-1.5">Horários já ocupados nesta data:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {occupied.map(b => (
+                  <span key={b.id} className="bg-white border border-amber-200 rounded px-1.5 py-0.5 font-medium">
+                    {b.start_time}–{b.end_time}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-1.5 text-amber-700/80">
+                Você pode reservar em outros intervalos, inclusive no mesmo dia.
+              </p>
+            </div>
+          )}
 
           {/* Validation */}
           {form.end_time && form.start_time && form.end_time <= form.start_time && (
