@@ -13,6 +13,12 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
 
+const escapeCsvCell = (value) => {
+  const text = String(value ?? '');
+  const safe = /^[\u0000-\u0020]*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe}"`;
+};
+
 const REPORTS = [
   { id: 'geral', label: '📋 Inventário Geral' },
   { id: 'por_setor', label: '🏢 Ativos por Setor' },
@@ -88,7 +94,7 @@ export default function InventoryReports() {
         a.acquisition_value || '',
       ]);
     }
-    const csv = [headers, ...rows].map(r => r.map(c => `"${c || ''}"`).join(',')).join('\n');
+    const csv = [headers, ...rows].map(r => r.map(c => escapeCsvCell(c || '')).join(',')).join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url;
