@@ -3,6 +3,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Printer, Download } from 'lucide-react';
 
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char]));
+
 export default function QRCodeGenerator({ assetId, patrimonyCode, url, assetName }) {
   const canvasRef = useRef(null);
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
@@ -10,7 +14,7 @@ export default function QRCodeGenerator({ assetId, patrimonyCode, url, assetName
   const handlePrint = () => {
     const win = window.open('', '_blank');
     win.document.write(`
-      <html><head><title>Etiqueta — ${patrimonyCode}</title>
+      <html><head><title>Etiqueta — ${escapeHtml(patrimonyCode)}</title>
       <style>
         body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
         .label { border: 2px solid #333; padding: 16px; width: 280px; text-align: center; border-radius: 8px; }
@@ -22,10 +26,10 @@ export default function QRCodeGenerator({ assetId, patrimonyCode, url, assetName
       <body>
         <div class="label">
           <p style="font-size:10px;color:#999;margin-bottom:4px">NORTEFILM — TI</p>
-          <img src="${qrUrl}" alt="QR Code" />
-          <div class="code">${patrimonyCode}</div>
-          <h2>${assetName || ''}</h2>
-          <p>${url}</p>
+          <img src="${escapeHtml(qrUrl)}" alt="QR Code" />
+          <div class="code">${escapeHtml(patrimonyCode)}</div>
+          <h2>${escapeHtml(assetName)}</h2>
+          <p>${escapeHtml(url)}</p>
         </div>
         <script>window.onload=()=>{window.print();}</script>
       </body></html>
