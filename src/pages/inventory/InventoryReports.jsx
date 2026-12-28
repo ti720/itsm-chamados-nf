@@ -9,6 +9,10 @@ import { FileDown, BarChart2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char]));
+
 const REPORTS = [
   { id: 'geral', label: '📋 Inventário Geral' },
   { id: 'por_setor', label: '🏢 Ativos por Setor' },
@@ -99,16 +103,16 @@ export default function InventoryReports() {
 
     if (reportType === 'movimentacoes') {
       tableHeaders = ['Data', 'Patrimônio', 'Ativo', 'De → Para', 'Responsável', 'Motivo'];
-      tableRows = reportData.map(m => `<tr><td>${m.movement_date ? format(new Date(m.movement_date), 'dd/MM/yyyy') : '—'}</td><td>${m.asset_patrimony_code || ''}</td><td>${m.asset_name || ''}</td><td>${m.origin_sector || '—'} → ${m.destination_sector || '—'}</td><td>${m.new_responsible || '—'}</td><td>${m.reason || ''}</td></tr>`).join('');
+      tableRows = reportData.map(m => `<tr><td>${escapeHtml(m.movement_date ? format(new Date(m.movement_date), 'dd/MM/yyyy') : '—')}</td><td>${escapeHtml(m.asset_patrimony_code)}</td><td>${escapeHtml(m.asset_name)}</td><td>${escapeHtml(m.origin_sector || '—')} → ${escapeHtml(m.destination_sector || '—')}</td><td>${escapeHtml(m.new_responsible || '—')}</td><td>${escapeHtml(m.reason)}</td></tr>`).join('');
     } else if (reportType === 'manutencoes') {
       tableHeaders = ['Patrimônio', 'Ativo', 'Tipo', 'Técnico', 'Entrada', 'Status', 'Custo'];
-      tableRows = reportData.map(m => `<tr><td>${m.asset_patrimony_code || ''}</td><td>${m.asset_name || ''}</td><td>${m.maintenance_type || ''}</td><td>${m.technician_name || '—'}</td><td>${m.entry_date ? format(new Date(m.entry_date), 'dd/MM/yyyy') : '—'}</td><td>${m.status}</td><td>${formatCurrency(m.cost)}</td></tr>`).join('');
+      tableRows = reportData.map(m => `<tr><td>${escapeHtml(m.asset_patrimony_code)}</td><td>${escapeHtml(m.asset_name)}</td><td>${escapeHtml(m.maintenance_type)}</td><td>${escapeHtml(m.technician_name || '—')}</td><td>${escapeHtml(m.entry_date ? format(new Date(m.entry_date), 'dd/MM/yyyy') : '—')}</td><td>${escapeHtml(m.status)}</td><td>${escapeHtml(formatCurrency(m.cost))}</td></tr>`).join('');
     } else {
       tableHeaders = ['Código', 'Tipo', 'Marca/Modelo', 'Setor', 'Responsável', 'Status', 'Garantia'];
-      tableRows = reportData.map(a => `<tr><td>${a.patrimony_code}</td><td>${ASSET_TYPE_LABELS[a.asset_type] || a.asset_type}</td><td>${a.brand || ''} ${a.model || ''}</td><td>${a.sector || '—'}</td><td>${a.responsible_name || '—'}</td><td>${ASSET_STATUS_CONFIG[a.status]?.label || a.status}</td><td>${a.warranty_date ? format(new Date(a.warranty_date), 'dd/MM/yyyy') : '—'}</td></tr>`).join('');
+      tableRows = reportData.map(a => `<tr><td>${escapeHtml(a.patrimony_code)}</td><td>${escapeHtml(ASSET_TYPE_LABELS[a.asset_type] || a.asset_type)}</td><td>${escapeHtml(`${a.brand || ''} ${a.model || ''}`)}</td><td>${escapeHtml(a.sector || '—')}</td><td>${escapeHtml(a.responsible_name || '—')}</td><td>${escapeHtml(ASSET_STATUS_CONFIG[a.status]?.label || a.status)}</td><td>${escapeHtml(a.warranty_date ? format(new Date(a.warranty_date), 'dd/MM/yyyy') : '—')}</td></tr>`).join('');
     }
 
-    win.document.write(`<html><head><title>${report?.label}</title><style>body{font-family:Arial,sans-serif;font-size:11px;color:#222;margin:20px}h1{font-size:15px;text-align:center;margin-bottom:4px}h2{font-size:10px;text-align:center;color:#666;margin:0 0 16px}table{width:100%;border-collapse:collapse}th{background:#1d4ed8;color:white;padding:6px 8px;text-align:left;font-size:10px}td{padding:5px 8px;border-bottom:1px solid #ddd;font-size:10px}.footer{margin-top:20px;font-size:9px;color:#999;text-align:center}</style></head><body><h1>NORTEFILM — Inventário TI</h1><h2>${report?.label} · Gerado em ${format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })} · Total: ${reportData.length} registros</h2><table><thead><tr>${tableHeaders.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${tableRows}</tbody></table><div class="footer">Gerado pelo Sistema de Inventário TI — NORTEFILM</div><script>window.onload=()=>{window.print();}</script></body></html>`);
+    win.document.write(`<html><head><title>${escapeHtml(report?.label)}</title><style>body{font-family:Arial,sans-serif;font-size:11px;color:#222;margin:20px}h1{font-size:15px;text-align:center;margin-bottom:4px}h2{font-size:10px;text-align:center;color:#666;margin:0 0 16px}table{width:100%;border-collapse:collapse}th{background:#1d4ed8;color:white;padding:6px 8px;text-align:left;font-size:10px}td{padding:5px 8px;border-bottom:1px solid #ddd;font-size:10px}.footer{margin-top:20px;font-size:9px;color:#999;text-align:center}</style></head><body><h1>NORTEFILM — Inventário TI</h1><h2>${escapeHtml(report?.label)} · Gerado em ${format(new Date(), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })} · Total: ${reportData.length} registros</h2><table><thead><tr>${tableHeaders.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${tableRows}</tbody></table><div class="footer">Gerado pelo Sistema de Inventário TI — NORTEFILM</div><script>window.onload=()=>{window.print();}</script></body></html>`);
     win.document.close();
   };
 
