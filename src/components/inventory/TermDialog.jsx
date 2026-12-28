@@ -12,6 +12,10 @@ import { ASSET_TYPE_LABELS, CONSERVATION_LABELS } from '@/lib/inventoryUtils';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char]));
+
 export default function TermDialog({ open, onOpenChange, asset, user, onSuccess }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -70,33 +74,33 @@ export default function TermDialog({ open, onOpenChange, asset, user, onSuccess 
         <h2>Entrega de Equipamento de TI — NORTEFILM</h2>
         <div class="section">
           <div class="row">
-            <div class="field"><label>Colaborador</label><span>${employee_name}</span></div>
-            <div class="field"><label>E-mail</label><span>${employee_email || '—'}</span></div>
+            <div class="field"><label>Colaborador</label><span>${escapeHtml(employee_name)}</span></div>
+            <div class="field"><label>E-mail</label><span>${escapeHtml(employee_email || '—')}</span></div>
           </div>
           <div class="row">
-            <div class="field"><label>Setor</label><span>${employee_sector || '—'}</span></div>
-            <div class="field"><label>Cargo</label><span>${employee_role || '—'}</span></div>
+            <div class="field"><label>Setor</label><span>${escapeHtml(employee_sector || '—')}</span></div>
+            <div class="field"><label>Cargo</label><span>${escapeHtml(employee_role || '—')}</span></div>
           </div>
         </div>
         <div class="section">
           <div class="row">
-            <div class="field"><label>Equipamento</label><span>${assetDesc}</span></div>
-            <div class="field"><label>Código Patrimonial</label><span>${asset.patrimony_code}</span></div>
+            <div class="field"><label>Equipamento</label><span>${escapeHtml(assetDesc)}</span></div>
+            <div class="field"><label>Código Patrimonial</label><span>${escapeHtml(asset.patrimony_code)}</span></div>
           </div>
           <div class="row">
-            <div class="field"><label>Número de Série</label><span>${asset.serial_number || '—'}</span></div>
-            <div class="field"><label>Estado de Conservação</label><span>${CONSERVATION_LABELS[conservation_state] || conservation_state}</span></div>
+            <div class="field"><label>Número de Série</label><span>${escapeHtml(asset.serial_number || '—')}</span></div>
+            <div class="field"><label>Estado de Conservação</label><span>${escapeHtml(CONSERVATION_LABELS[conservation_state] || conservation_state)}</span></div>
           </div>
           <div class="row">
-            <div class="field"><label>Data de Entrega</label><span>${deliveryFmt}</span></div>
+            <div class="field"><label>Data de Entrega</label><span>${escapeHtml(deliveryFmt)}</span></div>
           </div>
         </div>
         <div class="clause"><strong>CLÁUSULA DE RESPONSABILIDADE:</strong> O(A) colaborador(a) acima identificado(a) declara ter recebido o equipamento descrito neste termo em perfeitas condições de uso e se compromete a utilizá-lo exclusivamente para fins corporativos, responsabilizando-se pela sua guarda, conservação e uso adequado.</div>
         <div class="clause">Em caso de danos causados por mau uso, descuido, perda ou extravio do equipamento, o(a) colaborador(a) assumirá a responsabilidade pelos prejuízos decorrentes, podendo responder civil e/ou administrativamente.</div>
         <div class="clause">A devolução do equipamento deverá ser feita ao setor de TI quando solicitada ou no desligamento do colaborador.</div>
-        ${observations ? `<div class="clause"><strong>Observações:</strong> ${observations}</div>` : ''}
+        ${observations ? `<div class="clause"><strong>Observações:</strong> ${escapeHtml(observations)}</div>` : ''}
         <div class="sign">
-          <div class="sign-block"><div class="sign-line">${employee_name}<br/>Colaborador(a)</div></div>
+          <div class="sign-block"><div class="sign-line">${escapeHtml(employee_name)}<br/>Colaborador(a)</div></div>
           <div class="sign-block"><div class="sign-line">Responsável TI — NORTEFILM</div></div>
         </div>
         <script>window.onload=()=>{window.print();}</script>
