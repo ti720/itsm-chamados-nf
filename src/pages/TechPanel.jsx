@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import StatCard from '@/components/dashboard/StatCard';
 import TicketCard from '@/components/tickets/TicketCard';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { statusLabels } from '@/lib/ticketUtils';
+import { activeStatuses, closedStatuses } from '@/lib/ticketUtils';
+import { listAllEntityRecords } from '@/lib/reportUtils';
 import { hoursBetween } from '@/lib/timeService';
 import { Inbox, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 import useTicketRealtime from '@/hooks/useTicketRealtime';
@@ -16,18 +16,17 @@ export default function TechPanel() {
   const [tab, setTab] = useState('fila');
   useTicketRealtime();
 
-  const { data: allTickets = [], isLoading } = useQuery({
+  const { data: allTickets = [] } = useQuery({
     queryKey: ['tech-tickets'],
-    queryFn: () => base44.entities.Ticket.list('-created_date', 200),
+    queryFn: () => listAllEntityRecords(base44.entities.Ticket),
   });
 
-  const ACTIVE_STATUSES = ['aberto', 'em_atendimento', 'aguardando_usuario', 'reaberto'];
-  const isStale = (t) => ACTIVE_STATUSES.includes(t.status) && hoursBetween(t.updated_date || t.created_date) >= 24;
+  const isStale = (t) => activeStatuses.includes(t.status) && hoursBetween(t.updated_date || t.created_date) >= 24;
 
   const queue = allTickets.filter(t => t.status === 'aberto');
   const myTickets = allTickets.filter(t => t.technician_id === user?.id || t.technician_name === user?.full_name);
-  const myActive = myTickets.filter(t => t.status !== 'encerrado');
-  const myResolved = myTickets.filter(t => t.status === 'resolvido' || t.status === 'encerrado');
+  const myActive = myTickets.filter(t => activeStatuses.includes(t.status));
+  const myResolved = myTickets.filter(t => t.status === 'resolvido' || (closedStatuses.includes(t.status) && t.status !== 'cancelado'));
   const staleCount = allTickets.filter(isStale).length;
 
   return (
