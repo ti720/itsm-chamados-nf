@@ -1,5 +1,5 @@
 import { parseStoredTimestamp, manausDateOnly } from './timeService';
-import { categoryLabels, priorityLabels, closedStatuses } from './ticketUtils';
+import { categoryLabels, priorityLabels, closedStatuses, activeStatuses, statusLabels } from './ticketUtils';
 
 export const PERIOD_OPTIONS = [
   { value: 'all', label: 'Todo o período' },
@@ -12,7 +12,6 @@ export const PERIOD_OPTIONS = [
 
 const DAY_MS = 86400000;
 const toISO = (date) => date.toISOString().slice(0, 10);
-const IN_PROGRESS_STATUSES = ['em_atendimento', 'aguardando_usuario', 'pausado', 'reaberto'];
 
 // Data (YYYY-MM-DD) de um carimbo no fuso oficial de Manaus (GMT-4)
 export function manausDateOf(value) {
@@ -82,8 +81,9 @@ export function formatPercent(part, total) {
 export function matchesFilters(ticket, filters, range) {
   if (!ticket) return false;
   const date = manausDateOf(ticket.created_date);
-  if (range?.start && date && date < range.start) return false;
-  if (range?.end && date && date > range.end) return false;
+  if ((range?.start || range?.end) && !date) return false;
+  if (range?.start && date < range.start) return false;
+  if (range?.end && date > range.end) return false;
   if (filters.category !== 'todos' && ticket.category !== filters.category) return false;
   if (filters.sector !== 'todos' && (ticket.sector || '') !== filters.sector) return false;
   if (filters.priority !== 'todos' && ticket.priority !== filters.priority) return false;
@@ -109,11 +109,17 @@ export function buildReport(tickets = [], ratings = []) {
 
   let pending = 0;
   let inProgress = 0;
+  let closed = 0;
+  let canceled = 0;
   let critical = 0;
+  const statusCount = {};
   let resolutionSum = 0;
   let resolutionCount = 0;
 
   tickets.forEach((t) => {
+    const status = t.status || '__unclassified__';
+    statusCount[status] = (statusCount[status] || 0) + 1;
+
     if (t.category && categoryCount[t.category] !== undefined) categoryCount[t.category] += 1;
     else categoryUnclassified += 1;
 
@@ -128,10 +134,14 @@ export function buildReport(tickets = [], ratings = []) {
     if (tech) technicianCount[tech] = (technicianCount[tech] || 0) + 1;
     else technicianUnassigned += 1;
 
-    if (t.status === 'aberto') pending += 1;
-    else if (IN_PROGRESS_STATUSES.includes(t.status)) inProgress += 1;
+    if (status === 'aberto') pending += 1;
+    else if (activeStatuses.includes(status)) inProgress += 1;
 
-    if (t.priority === 'critica' && !closedStatuses.includes(t.status)) critical += 1;
+    if (closedStatuses.includes(status)) {
+      if (status === 'cancelado') canceled += 1;
+      else closed += 1;
+    }
+    if (t.priority === 'critica' && activeStatuses.includes(status)) critical += 1;
 
     if (t.resolved_at && t.created_date) {
       const start = parseStoredTimestamp(t.created_date);
@@ -151,6 +161,9 @@ export function buildReport(tickets = [], ratings = []) {
     .map(([key, label]) => ({ key, label, count: categoryCount[key], percent: percent(categoryCount[key], total) }))
     .filter((row) => row.count > 0)
     .sort((a, b) => b.count - a.count);
+  if (categoryUnclassified > 0) {
+    categoryRows.push({ key: '__unclassified__', label: 'Não classificada', count: categoryUnclassified, percent: percent(categoryUnclassified, total) });
+  }
 
   const priorityRows = ['critica', 'alta', 'media', 'baixa'].map((key) => ({
     key,
@@ -158,6 +171,18 @@ export function buildReport(tickets = [], ratings = []) {
     count: priorityCount[key],
     percent: percent(priorityCount[key], total),
   }));
+  if (priorityUnclassified > 0) {
+    priorityRows.push({ key: '__unclassified__', label: 'Não classificada', count: priorityUnclassified, percent: percent(priorityUnclassified, total) });
+  }
+
+  const statusRows = Object.entries(statusCount)
+    .map(([key, count]) => ({
+      key,
+      label: key === '__unclassified__' ? 'Não informado' : (statusLabels[key] || key),
+      count,
+      percent: percent(count, total),
+    }))
+    .sort((a, b) => b.count - a.count);
 
   const sectorRows = Object.entries(sectorCount)
     .map(([label, count]) => ({ key: label, label, count, percent: percent(count, total) }))
@@ -171,7 +196,10 @@ export function buildReport(tickets = [], ratings = []) {
     total,
     pending,
     inProgress,
+    closed,
+    canceled,
     critical,
+    statusRows,
     avgResolutionHours: resolutionCount ? resolutionSum / resolutionCount : null,
     resolvedCount: resolutionCount,
     avgRating: ratingValues.length ? ratingValues.reduce((a, b) => a + b, 0) / ratingValues.length : null,
