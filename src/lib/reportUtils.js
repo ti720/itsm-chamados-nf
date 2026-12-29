@@ -69,7 +69,7 @@ export function previousRange(range) {
   const start = new Date(`${range.start}T00:00:00Z`);
   const end = new Date(`${range.end}T00:00:00Z`);
   if (isNaN(start.getTime()) || isNaN(end.getTime())) return null;
-  const days = Math.round((end - start) / DAY_MS) + 1;
+  const days = Math.round((end.getTime() - start.getTime()) / DAY_MS) + 1;
   const prevEnd = new Date(start.getTime() - DAY_MS);
   const prevStart = new Date(prevEnd.getTime() - (days - 1) * DAY_MS);
   return { start: toISO(prevStart), end: toISO(prevEnd) };
