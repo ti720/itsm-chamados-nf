@@ -39,14 +39,14 @@ export default function ManagerDashboard() {
       <h1 className="text-xl font-bold">Dashboard Gerencial</h1>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard title="Total" value={total} icon={TicketCheck} color="bg-primary" to="/chamados" />
-        <StatCard title="Abertos" value={open} icon={Clock} color="bg-blue-500" to="/chamados?status=aberto" />
-        <StatCard title="Em andamento" value={inProgress} icon={Headphones} color="bg-purple-500" to="/chamados" />
-        <StatCard title="Encerrados" value={closed} icon={CheckCircle2} color="bg-green-500" to="/chamados" />
-        <StatCard title="Críticos" value={critical} icon={AlertTriangle} color="bg-red-500" to="/chamados?priority=critica" />
-        <StatCard title="Tempo Médio (h)" value={avgTime} icon={Timer} color="bg-orange-500" to="/relatorios-gerenciais" />
+        <StatCard title="Total" value={total} icon={TicketCheck} color="bg-primary" subtitle="chamados registrados" to="/chamados" />
+        <StatCard title="Abertos" value={open} icon={Clock} color="bg-blue-500" subtitle="aguardando atendimento" to="/chamados?status=aberto" />
+        <StatCard title="Em andamento" value={inProgress} icon={Headphones} color="bg-purple-500" subtitle="em execução ou aguardando" to="/chamados" />
+        <StatCard title="Encerrados" value={closed} icon={CheckCircle2} color="bg-green-500" subtitle="técnico ou solicitante" to="/chamados" />
+        <StatCard title="Críticos" value={critical} icon={AlertTriangle} color="bg-red-500" subtitle="em status ativo" to="/chamados?priority=critica" />
+        <StatCard title="Tempo Médio (h)" value={avgTime} icon={Timer} color="bg-orange-500" subtitle="com resolução registrada" to="/relatorios-gerenciais" />
         <StatCard title="Satisfação" value={avgRating} icon={Star} color="bg-yellow-500" subtitle={`${ratings.length} avaliações`} to="/relatorios-gerenciais" />
-        <StatCard title="Técnicos com Chamados" value={techData.length} icon={Users} color="bg-indigo-500" to="/usuarios" />
+        <StatCard title="Técnicos com Chamados" value={techData.length} icon={Users} color="bg-indigo-500" subtitle="com registros atribuídos" to="/usuarios" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
