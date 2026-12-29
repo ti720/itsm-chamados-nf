@@ -18,6 +18,7 @@ import {
   previousRange,
   matchesFilters,
   formatPeriodLabel,
+  listAllEntityRecords,
 } from '@/lib/reportUtils';
 import { generateManagementReportPdf } from '@/lib/reportPdf';
 
@@ -38,11 +39,11 @@ export default function ManagementReport() {
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ['mgmt-report-tickets'],
-    queryFn: () => base44.entities.Ticket.list('-created_date', 1000),
+    queryFn: () => listAllEntityRecords(base44.entities.Ticket),
   });
   const { data: ratings = [] } = useQuery({
     queryKey: ['mgmt-report-ratings'],
-    queryFn: () => base44.entities.TicketRating.list('-created_date', 1000),
+    queryFn: () => listAllEntityRecords(base44.entities.TicketRating),
   });
 
   const range = useMemo(
@@ -157,6 +158,19 @@ export default function ManagementReport() {
           <>
             <ReportKpis report={report} />
 
+            <Card className="p-4">
+              <h2 className="text-sm font-semibold mb-3">Chamados por situação</h2>
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+                {report.statusRows.map((row) => (
+                  <div key={row.key} className="rounded-lg bg-muted/50 p-3">
+                    <p className="text-xs text-muted-foreground">{row.label}</p>
+                    <p className="text-lg font-semibold mt-1">{row.count}</p>
+                    <p className="text-xs text-muted-foreground">{row.percent.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do total</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               <CategoryChart rows={report.categoryRows} total={report.total} />
               <PriorityChart rows={report.priorityRows} total={report.total} />
@@ -195,7 +209,7 @@ export default function ManagementReport() {
                     {report.unclassified.priority} sem prioridade · {report.unclassified.technician} sem técnico atribuído.
                   </p>
                   <p className="text-muted-foreground mt-1">
-                    A soma das categorias e das prioridades confere com o total de {report.total} chamados consultados.
+                    Os indicadores consideram os {report.total} chamados do recorte, incluindo registros sem classificação.
                   </p>
                 </div>
               </div>
