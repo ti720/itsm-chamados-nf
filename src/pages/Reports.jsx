@@ -4,43 +4,11 @@ import { base44 } from '@/api/base44Client';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
 import { categoryLabels, priorityLabels, statusLabels } from '@/lib/ticketUtils';
-import { manausDateOnly, hoursBetween, parseStoredTimestamp } from '@/lib/timeService';
-import { FileText, Download, Calendar } from 'lucide-react';
-import { format, subDays, subMonths, subYears, isAfter, isSameDay, parseISO } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-
-function generateReport(tickets, ratings) {
-  const total = tickets.length;
-  const byCategory = {};
-  const bySector = {};
-  const byPriority = {};
-  const byTech = {};
-  let pendingCount = 0;
-  let criticalCount = 0;
-
-  tickets.forEach(t => {
-    byCategory[t.category] = (byCategory[t.category] || 0) + 1;
-    const s = t.sector || 'Não informado';
-    bySector[s] = (bySector[s] || 0) + 1;
-    byPriority[t.priority] = (byPriority[t.priority] || 0) + 1;
-    if (t.technician_name) byTech[t.technician_name] = (byTech[t.technician_name] || 0) + 1;
-    if (['aberto', 'em_atendimento', 'aguardando_usuario'].includes(t.status)) pendingCount++;
-    if (t.priority === 'critica' && t.status !== 'encerrado') criticalCount++;
-  });
-
-  const resolved = tickets.filter(t => t.resolved_at && t.created_date);
-  const avgHours = resolved.length > 0
-    ? (resolved.reduce((a, t) => a + hoursBetween(t.created_date, t.resolved_at), 0) / resolved.length).toFixed(1)
-    : '—';
-
-  const avgRating = ratings.length > 0
-    ? (ratings.reduce((a, r) => a + (r.rating || 0), 0) / ratings.length).toFixed(1)
-    : '—';
-
-  return { total, byCategory, bySector, byPriority, byTech, pendingCount, criticalCount, avgHours, avgRating };
-}
+import { manausDateOnly } from '@/lib/timeService';
+import { manausDateOf, buildReport, listAllEntityRecords } from '@/lib/reportUtils';
+import { Download } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
 
 function ReportTable({ report }) {
   return (
@@ -56,6 +24,7 @@ function ReportTable({ report }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <DataTable title="Por Categoria" data={report.byCategory} labelMap={categoryLabels} />
         <DataTable title="Por Prioridade" data={report.byPriority} labelMap={priorityLabels} />
+        <DataTable title="Por Situação" data={report.byStatus} labelMap={statusLabels} />
         <DataTable title="Por Setor" data={report.bySector} />
         <DataTable title="Por Técnico" data={report.byTech} />
       </div>
@@ -102,11 +71,11 @@ export default function Reports() {
   const [category, setCategory] = useState('todos');
   const { data: allTickets = [] } = useQuery({
     queryKey: ['report-tickets'],
-    queryFn: () => base44.entities.Ticket.list('-created_date', 1000),
+    queryFn: () => listAllEntityRecords(base44.entities.Ticket),
   });
   const { data: allRatings = [] } = useQuery({
     queryKey: ['report-ratings'],
-    queryFn: () => base44.entities.TicketRating.list('-created_date', 1000),
+    queryFn: () => listAllEntityRecords(base44.entities.TicketRating),
   });
 
   // Data de hoje no fuso GMT-4 (America/Manaus): YYYY-MM-DD e dd/MM/yyyy
@@ -114,17 +83,9 @@ export default function Reports() {
   const todayBR = today.split('-').reverse().join('/');
 
   // Data no fuso GMT-4 (America/Manaus) no formato YYYY-MM-DD
-  const toManausDate = (val) => {
-    const parsed = parseStoredTimestamp(val);
-    if (!parsed) return '';
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Manaus',
-      year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(parsed);
-  };
-
   const filtered = allTickets.filter(t => {
-    const d = toManausDate(t.created_date);
+    const d = manausDateOf(t.created_date);
+    if ((startDate || endDate) && !d) return false;
     if (startDate && d < startDate) return false;
     if (endDate && d > endDate) return false;
     if (category !== 'todos' && t.category !== category) return false;
@@ -132,22 +93,31 @@ export default function Reports() {
   });
 
   const filteredTicketIds = new Set(filtered.map(t => t.id));
-  const filteredRatings = allRatings.filter(r => {
-    const d = toManausDate(r.created_date);
-    if (startDate && d < startDate) return false;
-    if (endDate && d > endDate) return false;
-    if (category !== 'todos' && !filteredTicketIds.has(r.ticket_id)) return false;
-    return true;
-  });
+  const filteredRatings = allRatings.filter(r => filteredTicketIds.has(r.ticket_id));
 
-  const report = useMemo(() => generateReport(filtered, filteredRatings), [allTickets, allRatings, startDate, endDate, category]);
+  const calculated = useMemo(() => buildReport(filtered, filteredRatings), [filtered, filteredRatings]);
+  const report = {
+    total: calculated.total,
+    pendingCount: calculated.pending,
+    criticalCount: calculated.critical,
+    avgHours: calculated.avgResolutionHours === null ? '—' : calculated.avgResolutionHours.toFixed(1),
+    avgRating: calculated.avgRating === null ? '—' : calculated.avgRating.toFixed(1),
+    byCategory: Object.fromEntries(calculated.categoryRows.map(row => [row.key, row.count])),
+    byPriority: Object.fromEntries(calculated.priorityRows.map(row => [row.key, row.count])),
+    byStatus: Object.fromEntries(calculated.statusRows.map(row => [row.key, row.count])),
+    bySector: Object.fromEntries(calculated.sectorRows.map(row => [row.label, row.count])),
+    byTech: Object.fromEntries(calculated.technicianRows.map(row => [row.label, row.count])),
+  };
 
   const handleExport = () => {
     const lines = [
       `Relatório ${startDate || endDate ? `De ${startDate ? format(parseISO(startDate), 'dd/MM/yyyy') : 'início'} a ${endDate ? format(parseISO(endDate), 'dd/MM/yyyy') : 'hoje'}` : 'Todo o período'} — ${category === 'todos' ? 'Todos os tipos' : (categoryLabels[category] || category)} - Gerado em ${todayBR}`,
       `Total de chamados: ${report.total}`,
       `Pendentes: ${report.pendingCount}`,
-      `Críticos: ${report.criticalCount}`,
+      `Em andamento: ${calculated.inProgress}`,
+      `Encerrados: ${calculated.closed}`,
+      `Cancelados: ${calculated.canceled}`,
+      `Críticos ativos: ${report.criticalCount}`,
       `Tempo médio de resolução: ${report.avgHours}h`,
       `Satisfação média: ${report.avgRating}/5`,
       '',
@@ -159,6 +129,9 @@ export default function Reports() {
       '',
       'Por Prioridade:',
       ...Object.entries(report.byPriority).map(([k,v]) => `  ${priorityLabels[k] || k}: ${v}`),
+      '',
+      'Por Situação:',
+      ...Object.entries(report.byStatus).map(([k,v]) => `  ${statusLabels[k] || k}: ${v}`),
       '',
       'Por Técnico:',
       ...Object.entries(report.byTech).map(([k,v]) => `  ${k}: ${v}`),
