@@ -43,7 +43,7 @@ function MiniStat({ label, value }) {
   );
 }
 
-function DataTable({ title, data, labelMap }) {
+function DataTable({ title, data, labelMap = {} }) {
   const entries = Object.entries(data).sort(([,a],[,b]) => b - a);
   return (
     <Card>
