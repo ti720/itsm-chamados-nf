@@ -16,10 +16,12 @@ function ReportTable({ report }) {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <MiniStat label="Total" value={report.total} />
         <MiniStat label="Pendentes" value={report.pendingCount} />
-        <MiniStat label="Críticos" value={report.criticalCount} />
+        <MiniStat label="Em andamento" value={report.inProgress} />
+        <MiniStat label="Encerrados" value={report.closed} />
+        <MiniStat label="Críticos ativos" value={report.criticalCount} />
         <MiniStat label="Tempo Médio (h)" value={report.avgHours} />
       </div>
-      <MiniStat label="Satisfação Média" value={`${report.avgRating}/5`} />
+      <MiniStat label="Satisfação Média" value={report.avgRating === '—' ? '—' : `${report.avgRating}/5`} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <DataTable title="Por Categoria" data={report.byCategory} labelMap={categoryLabels} />
@@ -54,7 +56,7 @@ function DataTable({ title, data, labelMap }) {
           <TableBody>
             {entries.map(([key, val]) => (
               <TableRow key={key}>
-                <TableCell className="text-sm">{labelMap ? (labelMap[key] || key) : key}</TableCell>
+                <TableCell className="text-sm">{key === '__unclassified__' ? 'Não classificada' : (labelMap ? (labelMap[key] || key) : key)}</TableCell>
                 <TableCell className="text-right font-medium">{val}</TableCell>
               </TableRow>
             ))}
@@ -99,6 +101,8 @@ export default function Reports() {
   const report = {
     total: calculated.total,
     pendingCount: calculated.pending,
+    inProgress: calculated.inProgress,
+    closed: calculated.closed,
     criticalCount: calculated.critical,
     avgHours: calculated.avgResolutionHours === null ? '—' : calculated.avgResolutionHours.toFixed(1),
     avgRating: calculated.avgRating === null ? '—' : calculated.avgRating.toFixed(1),
