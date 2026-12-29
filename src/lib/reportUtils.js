@@ -1,6 +1,34 @@
 import { parseStoredTimestamp, manausDateOnly } from './timeService';
 import { categoryLabels, priorityLabels, closedStatuses, activeStatuses, statusLabels } from './ticketUtils';
 
+// Percorre todas as páginas da entidade; evita truncar relatórios no limite de uma única consulta.
+export async function listAllEntityRecords(entity, sort = '-created_date', pageSize = 100) {
+  const records = [];
+  const seenCursors = new Set();
+  let cursor;
+  let hasMore = true;
+
+  while (hasMore) {
+    const options = { sort, limit: pageSize };
+    if (cursor) options.cursor = cursor;
+    const page = await entity.list(options);
+
+    if (Array.isArray(page)) {
+      records.push(...page);
+      break;
+    }
+
+    const items = Array.isArray(page?.items) ? page.items : [];
+    records.push(...items);
+    const nextCursor = page?.next_cursor;
+    hasMore = Boolean(page?.has_more && nextCursor && !seenCursors.has(nextCursor));
+    if (nextCursor) seenCursors.add(nextCursor);
+    cursor = nextCursor;
+  }
+
+  return records;
+}
+
 export const PERIOD_OPTIONS = [
   { value: 'all', label: 'Todo o período' },
   { value: 'today', label: 'Hoje' },
